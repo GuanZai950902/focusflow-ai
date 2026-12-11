@@ -100,7 +100,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ## 部署
 **正式對外前請設定 `DEMO_MODE=0`，並設定至少 32 字元的隨機 `SECRET_KEY` 與至少 12 字元的 `TEACHER_CODE`；示範帳號的密碼是公開的。**正式環境設定不完整時，程式會拒絕啟動。請勿將 `.env` 放進版本控制或貼到聊天中。
 
-正式部署檔案與步驟見 [DEPLOYMENT.md](DEPLOYMENT.md)。目前提供 Docker Compose 執行骨架；仍需主機、HTTPS 反向代理、持久化儲存與實際服務憑證才算正式上線。
+正式部署檔案與步驟見 [DEPLOYMENT.md](DEPLOYMENT.md)。目前提供 Docker Compose 與 Railway Dockerfile 啟動設定；部署仍需持久化 Volume、環境變數與實際服務憑證。
 
 本系統目前部署架構是 FastAPI、單一 HTML 前端與 SQLite；目前尚未遷移成企畫書所列的 React、Node.js、MongoDB Atlas。若評分要求指定技術架構，應先另立遷移工作，完成資料模型對照、API 相容層、資料轉移與回復方案後再切換，不能只更換部署指令。
 

@@ -4,6 +4,29 @@
 
 目前應用使用 FastAPI、單一 HTML 前端和 SQLite。它尚未符合企畫書的 React、Node.js、MongoDB Atlas 技術組合。若評分明確要求該架構，請依下方遷移階段進行；若評分以可展示的功能為主，可先用目前架構部署。
 
+## Railway 免費方案部署
+
+本專案可從 GitHub 的 `main` 分支部署 Dockerfile。免費方案資源有限，閒置時服務可能休眠；使用量超過免費額度時服務會停止。請在 Railway 選 **Free**，不要升級付費方案。SQLite 與上傳檔必須使用 Railway Volume，掛載位置設為 `/app/data`，並在服務變數設 `DATA_DIR=/app/data`、`DEMO_MODE=0`。Railway volume 以 root 執行容器，需設定 `RAILWAY_RUN_UID=0`，否則非 root 容器可能無法寫入資料庫。
+
+服務變數至少設定：
+
+| 變數 | 值 |
+|---|---|
+| `DATA_DIR` | `/app/data` |
+| `DEMO_MODE` | `0` |
+| `SECRET_KEY` | 自行產生至少 32 字元的隨機值 |
+| `TEACHER_CODE` | 自行設定至少 12 字元的老師註冊碼 |
+| `RAILWAY_RUN_UID` | `0` |
+| `SEED_SAMPLE_COURSES` | 首次部署要初始化六門範例課程時設 `1` |
+| `SEED_TEACHER_EMAIL` | 自行指定範例教師登入 Email |
+| `SEED_TEACHER_PASSWORD` | 自行設定強密碼，絕不可使用 `demo12345` |
+
+若要先建立範例學生，也可設定 `SEED_STUDENT_EMAIL` 與 `SEED_STUDENT_PASSWORD`；兩個欄位要一起填，或都留空。範例字幕已隨程式提供，初始化不會呼叫 YouTube 字幕服務或 Gemini。六門課與題庫建立成功後，將 `SEED_SAMPLE_COURSES` 改回 `0`，並刪除 `SEED_TEACHER_*`、`SEED_STUDENT_*` 變數；帳號密碼已以雜湊形式存進持久資料庫。
+
+建立 Railway 專案時從 GitHub 選取 `GuanZai950902/focusflow-ai` 的 `main` 分支，使用 Dockerfile 建置。部署完成後新增 Volume，掛載到 `/app/data`，加入上表變數並重新部署。服務產生 Railway 網域後，才將 Gemini、LINE、SMTP 等外部服務密鑰以 Railway Variables 手動加入；不要放入 GitHub，也不要貼在聊天中。第一次部署期間若啟用範例資料，請先確認六門課及登入可用，再關閉 seed 變數。
+
+免費主機的記憶體與磁碟不足以保證影片轉檔或 faster-whisper 模型順利執行；本部署可先用已附字幕的六門範例課程，資源不足時請上傳字幕檔，不要在免費服務測試大型影片轉寫。LINE Webhook 需等服務穩定且 Railway HTTPS 網址已產生後，才更新 LINE Developers 的 Webhook URL。
+
 ## 正式環境清單
 
 1. 將 `DEMO_MODE` 設為 `0`，改用新的隨機 `SECRET_KEY` 和 `TEACHER_CODE`。
