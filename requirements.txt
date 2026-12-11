@@ -1,0 +1,11 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+# 本機語音轉文字（CPU/int8；部署到資源較少的免費主機可再移除）
+faster-whisper==1.2.1
+# 自動匯入公開 YouTube 字幕（YouTube 未提供或封鎖時仍可手動上傳字幕檔）
+# Caption retrieval: primary API and yt-dlp fallback (keep yt-dlp current for YouTube changes)
+youtube-transcript-api==1.2.6
+yt-dlp>=2026.12.6
+# FastAPI TestClient 的測試環境相依套件
+httpx==0.28.1

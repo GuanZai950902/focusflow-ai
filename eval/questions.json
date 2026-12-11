@@ -1,0 +1,116 @@
+[
+ {
+  "course": "en",
+  "q": "現在完成式的結構是什麼",
+  "expect_video": "現在完成式",
+  "expect_contains": "have 或 has"
+ },
+ {
+  "course": "en",
+  "q": "for 和 since 差在哪",
+  "expect_video": "現在完成式",
+  "expect_contains": "since"
+ },
+ {
+  "course": "en",
+  "q": "yesterday 可以用現在完成式嗎",
+  "expect_video": "現在完成式",
+  "expect_contains": "yesterday"
+ },
+ {
+  "course": "en",
+  "q": "in on at 時間怎麼分",
+  "expect_video": "介系詞",
+  "expect_contains": "口訣"
+ },
+ {
+  "course": "en",
+  "q": "on time 和 in time 有什麼不同",
+  "expect_video": "介系詞",
+  "expect_contains": "on time"
+ },
+ {
+  "course": "en",
+  "q": "第二條件句怎麼用",
+  "expect_video": "條件句",
+  "expect_contains": "第二條件句"
+ },
+ {
+  "course": "en",
+  "q": "unless 是什麼意思",
+  "expect_video": "條件句",
+  "expect_contains": "unless"
+ },
+ {
+  "course": "ja",
+  "q": "て形怎麼變化",
+  "expect_video": "て形",
+  "expect_contains": "て形"
+ },
+ {
+  "course": "ja",
+  "q": "行く的て形是什麼",
+  "expect_video": "て形",
+  "expect_contains": "行く"
+ },
+ {
+  "course": "ja",
+  "q": "は和が有什麼不同",
+  "expect_video": "は與が",
+  "expect_contains": "主題"
+ },
+ {
+  "course": "ja",
+  "q": "疑問詞的答案要用哪個助詞",
+  "expect_video": "は與が",
+  "expect_contains": "誰が"
+ },
+ {
+  "course": "ja",
+  "q": "に和で怎麼區分",
+  "expect_video": "助詞",
+  "expect_contains": "在哪裡"
+ },
+ {
+  "course": "ja",
+  "q": "を是什麼助詞",
+  "expect_video": "助詞",
+  "expect_contains": "受詞"
+ },
+ {
+  "course": "ja",
+  "q": "一段動詞的て形怎麼變",
+  "expect_video": "て形",
+  "expect_contains": "一段動詞"
+ },
+ {
+  "course": "en",
+  "q": "量子力學是什麼",
+  "expect_refuse": true
+ },
+ {
+  "course": "ja",
+  "q": "今天天氣如何",
+  "expect_refuse": true
+ },
+ {
+  "course": "en",
+  "q": "推薦好吃的拉麵",
+  "expect_refuse": true
+ },
+ {
+  "course": "ja",
+  "q": "怎麼申請簽證",
+  "expect_refuse": true
+ },
+ {
+  "course": "en",
+  "q": "韓文的敬語怎麼用",
+  "expect_refuse": true
+ },
+ {
+  "course": "ja",
+  "q": "Python 怎麼寫迴圈",
+  "expect_refuse": true
+ }
+]

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LangFlow 語言課問答</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Zen+Old+Mincho:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#f6f5f0;--ink:#1f2a4d;--mute:#6b7185;--line:#d9d8cf;--seal:#c23b2e;--card:#fffefb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 "Noto Sans TC",system-ui,sans-serif}
+h1,h2{font-family:"Zen Old Mincho","Noto Serif TC",serif;margin:0}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--line)}
+.logo{font:700 24px "Zen Old Mincho",serif}.logo i{font-style:normal;background:var(--seal);color:#fff;padding:0 7px;margin-right:8px;border-radius:3px}
+main{max-width:980px;margin:0 auto;padding:24px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{white-space:nowrap;flex-shrink:0;background:var(--ink);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}button.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--seal);outline-offset:2px}
+input,select,textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+label{display:block;margin:12px 0 4px;color:var(--mute);font-size:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px}
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:16px}
+.course{cursor:pointer;display:block;text-align:left;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:18px}
+.course b{font-size:18px;display:block}.tag{display:inline-block;font-size:13px;border:1px solid var(--ink);border-radius:4px;padding:0 8px;margin-bottom:8px}
+.course .mute{display:block;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}.split>*{min-width:0}.row{min-width:0}.row>input{min-width:0;flex:1}.box{min-width:0}@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+.chat-input{align-items:end}.chat-input>#qi{flex:1;min-width:0;min-height:64px;max-height:120px;resize:vertical;white-space:pre-wrap}
+.chat{display:flex;flex-direction:column;gap:12px;height:360px;max-height:360px;overflow:auto;margin:12px 0;min-width:0;flex:0 0 360px}.teacher-reply{align-self:flex-start;background:#eef3ff;border:1px solid #b8c8ef;padding:10px 14px;border-radius:12px 12px 12px 2px;max-width:100%;overflow-wrap:anywhere}.quiz-q{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:6px;background:var(--paper)}.quiz-option{display:flex;gap:8px;align-items:flex-start;margin:6px 0}.quiz-option input{width:auto;margin-top:6px}.quiz-result{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:6px}
+.q{align-self:flex-end;background:var(--ink);color:#fff;padding:8px 14px;border-radius:12px 12px 2px 12px;max-width:85%;min-width:0;overflow-wrap:anywhere}
+.a{background:var(--paper);border:1px solid var(--line);padding:12px 16px;border-radius:12px 12px 12px 2px;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.8;white-space:normal}.a p{margin:0 0 10px}.a p:last-child{margin-bottom:0}.a ul,.a ol{margin:4px 0 10px;padding-left:1.5em}.a li{padding-left:2px;margin:4px 0}.a strong{font-weight:700}.a code{background:#eeece5;padding:1px 4px;border-radius:3px}
+.a.no{border-color:var(--seal)}
+.src{display:block;width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left;margin-top:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);padding:8px 10px;font-size:14px}
+.ts{color:var(--seal);font-weight:700;margin-right:6px}
+.row{display:flex;gap:8px}.nav{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.nav button{padding:5px 12px}.badge{background:var(--seal);color:#fff;border-radius:10px;padding:0 7px;font-size:13px;margin-left:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700;padding:8px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.stats .box b{font-size:26px;display:block}
+textarea{min-height:90px}.dim{opacity:.55}.av{width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:6px;border:1px solid var(--line)}.short video{width:260px;max-width:100%;aspect-ratio:9/16;display:block;margin:8px 0}.short p{margin:6px 0}.short{min-width:0;overflow-wrap:anywhere}.short>b{display:block;overflow-wrap:anywhere}.short .row{flex-wrap:wrap;align-items:center}.short .row input[type=file]{flex:1 1 190px;min-width:0;max-width:100%}.scriptCards{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}.script-body{display:grid;gap:8px;margin:12px 0}.script-part{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;align-items:start;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper);min-width:0}.script-part>div{min-width:0}.script-part p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.script-part .mute{display:block;margin-top:4px}.version-actions{align-items:stretch;margin-bottom:8px}.version-actions select{flex:1 1 220px;min-width:0}.version-actions button{white-space:normal}.regen-actions{margin:10px 0 14px}.regen-help{display:block;margin-top:7px;line-height:1.65}.demo{border-top:1px solid var(--line);margin-top:16px}.ok{color:#2b7a4b}.msg{color:var(--seal);min-height:24px}.mute{color:var(--mute);font-size:14px}
+video,iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:6px;background:#000}button:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}.a.notice{border-color:var(--line);background:var(--paper);color:var(--mute)}
+.vid{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);gap:8px}
+.vid>span:first-child{min-width:0;flex:1 1 180px;overflow-wrap:anywhere}.vid>.row{min-width:0;max-width:100%;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}.vid>.row>*{max-width:100%}
+.vid button{padding:4px 10px}.st-completed{color:#2b7a4b}.st-failed{color:var(--seal)}
+.ai-label{display:inline-block;margin-left:6px;padding:0 6px;border-radius:4px;background:#efe8d8;color:#70531b;font-size:12px;vertical-align:middle}.checkline{display:flex;align-items:center;gap:8px}.checkline input{width:auto}
+.mobile-line-action{display:none}@media(max-width:760px){.mobile-line-action{display:inline-flex}.desktop-line-action{display:none}}
+@media(prefers-reduced-motion:no-preference){.a{animation:in .2s}@keyframes in{from{opacity:.4}}}
+</style></head><body>
+<header><div class="logo"><i>語</i>LangFlow</div><div class="nav" id="who"></div></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s), app=$("#app");
+let T=localStorage.getItem("t"), ME=null, CUR=null, CONV="", VIEW=0, YTPlayerInstance=null, YTWatchTimer=null, CHAT_POLL_TIMER=null, LAST_REPLY_COUNT=0;
+const YTCompletedVideos=new Set();
+const fmt=s=>{s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function formatAnswer(value){
+  let text=String(value??"").replace(/\r\n?/g,"\n").replace(/([^\n])\s+(?=(?:\d+[.)]\s+\*\*|[-•]\s+))/g,"$1\n");
+  const inline=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/`([^`]+)`/g,"<code>$1</code>");
+  const lines=text.split("\n"),out=[];let paragraph=[],listType="",items=[],numberedCount=0,listStart=1;
+  const flushParagraph=()=>{if(paragraph.length){out.push(`<p>${paragraph.map(inline).join("<br>")}</p>`);paragraph=[]}};
+  const flushList=()=>{if(items.length){const start=listType==="ol"?` start="${listStart}"`:"";out.push(`<${listType}${start}>${items.map(x=>`<li>${inline(x)}</li>`).join("")}</${listType}>`);items=[];listType=""}};
+  for(const raw of lines){const line=raw.trim();if(!line){flushParagraph();flushList();continue}
+    const numbered=line.match(/^\d+[.)]\s+(.+)$/),bulleted=line.match(/^[-•]\s+(.+)$/);
+    if(numbered||bulleted){flushParagraph();const type=numbered?"ol":"ul";if(listType&&listType!==type)flushList();if(numbered){numberedCount++;if(listType!=="ol")listStart=numberedCount}listType=type;items.push((numbered||bulleted)[1]);continue}
+    flushList();paragraph.push(line);
+  }
+  flushParagraph();flushList();return out.join("");
+}
+const ROLE={student:"學生",teacher:"老師"}, ST={queued:"排隊中",processing:"處理中",completed:"可提問",failed:"失敗"}, CS={draft:"草稿",published:"已發布",archived:"已封存"};
+const YTS={uploading:"上傳中",uploaded:"已上傳（不公開）",failed:"上傳失敗",local_only:"使用網站檔案播放",recommended:"外部推薦影片"};
+async function api(path,opt={}){
+  opt.headers={...(opt.headers||{}),Authorization:"Bearer "+(T||"")};
+  if(opt.json){opt.headers["Content-Type"]="application/json";opt.body=JSON.stringify(opt.json);opt.method=opt.method||"POST"}
+  const r=await fetch(path,opt), d=await r.json().catch(()=>({}));
+  if(!r.ok){if(r.status===401&&T&&!path.includes("login")){logout()}throw new Error(typeof d.detail==="string"?d.detail:"發生錯誤")}
+  return d}
+let VIDEO_STATUS_TIMER=null;function stopChatPoller(){if(CHAT_POLL_TIMER){clearInterval(CHAT_POLL_TIMER);CHAT_POLL_TIMER=null}if(VIDEO_STATUS_TIMER){clearInterval(VIDEO_STATUS_TIMER);VIDEO_STATUS_TIMER=null}}
+function logout(){stopChatPoller();localStorage.removeItem("t");T=null;ME=null;boot()}
+async function boot(){
+  if(!T){history.replaceState(null,"",location.pathname);return authView(false)}
+  try{ME=await api("/api/me")}catch{history.replaceState(null,"",location.pathname);return authView(false)}
+  const adminRoute=location.pathname==="/admin"||location.hash==="#admin";
+  if(adminRoute){
+    if(ME.role==="teacher"){history.replaceState(null,"","/admin");nav();return adminView()}
+    history.replaceState(null,"",location.pathname==="/admin"?"/":location.pathname);
+    return coursesView();
+  }
+  const route=location.hash.match(/^#c(\d+)$/);
+  if(route){
+    try{const cs=await api("/api/courses"),c=cs.find(x=>x.id===Number(route[1]));if(c){nav();return courseView(c)}}catch{}
+  }
+  history.replaceState(null,"",location.pathname);
+  nav();coursesView()}
+async function nav(){
+  let n=0;try{n=(await api("/api/notifications")).unread}catch{}
+  $("#who").innerHTML=`<span>${ME.avatar?`<img class="av" alt="" src="/api/me/avatar?t=${encodeURIComponent(T)}&v=${Date.now()}">`:""}${esc(ME.name)}（${ROLE[ME.role]}）</span>
+  ${ME.role==="teacher"?'<button class="ghost" onclick="adminView()">管理後台</button>':""}
+  <button class="ghost" onclick="coursesView()">${ME.role==="teacher"?"全部課程":"課程"}</button>
+  <button class="ghost" onclick="notifView()">通知${n?`<span class="badge">${n}</span>`:""}</button>
+  <button class="ghost" onclick="profileView()">個人資料</button>
+  ${ME.role==="student"?'<button class="ghost" onclick="lineView()">LINE 提問</button>':""}
+  <button class="ghost" onclick="reportView()">回報問題</button>
+  <button class="ghost" onclick="logout()">登出</button>`}
+async function authView(reg){
+  VIEW++;
+  $("#who").innerHTML="";
+  const demo=(await fetch("/health").then(r=>r.json()).catch(()=>({}))).demo;
+  app.innerHTML=`<div class="box" style="max-width:420px;margin:40px auto"><h2>${reg?"註冊":"登入"}</h2>
+  ${reg?'<label>姓名</label><input id="n">':""}${reg?'<label>Email</label><input id="e" name="email" type="email" autocomplete="email">':'<label>Email</label><input id="e" name="ff-login-email" type="email" autocomplete="off" readonly onfocus="this.value=&#39;&#39;;this.removeAttribute(&#39;readonly&#39;)">'}${reg?'<label>密碼（至少 8 字元）</label><input id="p" name="new-password" type="password" autocomplete="new-password">':'<label>密碼（至少 8 字元）</label><input id="p" name="ff-login-password" type="password" autocomplete="new-password" readonly onfocus="this.value=&#39;&#39;;this.removeAttribute(&#39;readonly&#39;)">'}
+  ${reg?'<label>老師註冊碼（學生免填）</label><input id="c">':""}
+  <p class="msg" id="m" role="alert"></p><div class="row"><button id="go">${reg?"註冊":"登入"}</button>
+  <button class="ghost" id="sw">${reg?"改為登入":"建立帳號"}</button>${reg?"":'<button class="ghost" id="fg">忘記密碼</button>'}</div>
+  ${demo?`<div class="demo"><p class="mute" style="margin:14px 0 6px">示範帳號，一鍵登入</p><div class="row" style="flex-wrap:wrap">${["student","teacher"].map(r=>`<button class="ghost" data-demo="${r}">${{student:"學生",teacher:"老師"}[r]}</button>`).join("")}</div></div>`:""}</div>`;
+  app.querySelectorAll("[data-demo]").forEach(b=>b.onclick=async()=>{try{const d=await api("/api/demo-login/"+b.dataset.demo,{method:"POST"});T=d.token;localStorage.setItem("t",T);boot()}catch(x){$("#m").textContent=x.message}});
+  if($("#sw"))$("#sw").onclick=()=>authView(!reg);
+  if($("#fg"))$("#fg").onclick=forgotView;
+  $("#go").onclick=async()=>{try{
+    const d=await api(reg?"/api/register":"/api/login",{json:reg?{name:$("#n").value,email:$("#e").value,password:$("#p").value,teacher_code:$("#c").value}:{email:$("#e").value,password:$("#p").value}});
+    T=d.token;localStorage.setItem("t",T);boot()}catch(x){$("#m").textContent=x.message}};
+  app.querySelectorAll("input").forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")$("#go").click()})}
+function forgotView(){
+  app.innerHTML=`<div class="box" style="max-width:420px;margin:40px auto"><h2>忘記密碼</h2><label>Email</label><input id="fe" type="email"><p class="msg" id="m" role="alert"></p>
+  <div class="row"><button id="fs">寄送驗證碼</button><button class="ghost" onclick="authView(false)">返回登入</button></div>
+  <div id="step2" hidden><label>6 位數驗證碼（10 分鐘內有效）</label><input id="fc" inputmode="numeric" maxlength="6"><label>新密碼（至少 8 字元）</label><input id="fp" type="password"><button id="fr" style="margin-top:12px">重設密碼</button></div></div>`;
+  $("#fs").onclick=async()=>{try{const d=await api("/api/forgot",{json:{email:$("#fe").value}});$("#m").className="msg ok";$("#m").textContent=d.message;$("#step2").hidden=false}catch(x){$("#m").className="msg";$("#m").textContent=x.message}};
+  $("#fr").onclick=async()=>{try{await api("/api/reset",{json:{email:$("#fe").value,code:$("#fc").value,password:$("#fp").value}});$("#m").className="msg ok";$("#m").textContent="密碼已重設，請用新密碼登入";setTimeout(()=>authView(false),1200)}catch(x){$("#m").className="msg";$("#m").textContent=x.message}}}
+function dashHtml(d){
+  if(d.role==="student")return `<div class="stats">
+    <div class="box"><b>${d.weekly_questions}</b>近 7 天提問</div><div class="box"><b>${d.completion_rate}%</b>平均影片完成率</div>
+    <div class="box"><b>${d.total_questions}</b>累計提問</div>
+    <div class="box"><b>${d.remaining_today}</b>今天還能問幾題</div><div class="box"><b>${d.unread}</b>未讀通知</div>
+  </div>${d.recent.length?`<details><summary>我最近的提問</summary><div class="box">${d.recent.map(r=>`<div class="vid"><span>${esc(r.q)}</span><span class="mute">${r.refused?"資料不足":"已回答"}</span></div>`).join("")}</div></details>`:""}`;
+  const o=d.overview||{course_count:0,segment_count:0,popular_videos:[]};
+  return `<div class="stats"><div class="box"><b>${o.course_count}</b>課程總數</div><div class="box"><b>${o.segment_count}</b>索引片段數</div></div>
+    <details open><summary>最常被引用的影片（依有來源紀錄的回答）</summary><div class="box">${o.popular_videos.length?o.popular_videos.map(v=>`<div class="vid"><span>${esc(v.title)}</span><span class="mute">${v.citations} 次引用</span></div>`).join(""):'<p class="mute">目前沒有可統計的引用資料。</p>'}</div></details>
+    <details open><summary>課程狀況（近 7 天）</summary><div class="box"><table><tr><th>課程</th><th>學生</th><th>提問</th><th>被拒答</th><th>測驗題庫</th><th>處理失敗影片</th></tr>${d.courses.map(c=>`<tr><td>${esc(c.title)}</td><td>${c.students}</td><td>${c.q7}</td><td>${c.refused7}</td><td>${c.quiz_count}/40</td><td>${c.failed}</td></tr>`).join("")||"<tr><td>尚無課程</td></tr>"}</table></div></details>`}
+async function coursesView(){
+  const view=++VIEW;CUR=null;history.replaceState(null,"","/");const [cs,dash]=await Promise.all([api("/api/courses"),api("/api/dashboard")]);if(view!==VIEW)return;nav();
+  app.innerHTML=`<h1>${ME.role==="student"?"選一門課開始提問":"課程"}</h1>${dashHtml(dash)}<div class="courses">${cs.map(c=>`<button class="course ${c.status!=="published"?"dim":""}" data-id="${c.id}"><span class="tag">${c.lang==="ja"?"日文":"英文"}</span> ${ME.role!=="student"?`<span class="tag">${CS[c.status]}</span>`:""}<b>${esc(c.title)}</b><span class="mute">${esc(c.descr)}・${c.videos} 支影片可問${ME.role!=="student"?`・${c.students} 位學生`:`・已看完 ${(dash.courses.find(x=>x.id==c.id)||{}).done||0}/${c.videos}`}</span></button>`).join("")||`<p class="mute">${ME.role==="student"?"你還沒有被加入任何課程，請聯絡老師。":"還沒有課程。"}</p>`}</div>
+  ${ME.role==="teacher"?`<div class="box" style="margin-top:24px"><h2>新增課程</h2><label>課程名稱</label><input id="ct"><label>語言</label><select id="cl"><option value="en">英文</option><option value="ja">日文</option></select>
+  <label>簡介</label><input id="cd"><p class="msg" id="m"></p><button id="mk">建立課程（草稿）</button></div>`:""}`;
+  app.querySelectorAll(".course").forEach(b=>b.onclick=()=>courseView(cs.find(c=>c.id==b.dataset.id)));
+  if($("#mk"))$("#mk").onclick=async()=>{try{await api("/api/courses",{json:{title:$("#ct").value,lang:$("#cl").value,descr:$("#cd").value}});coursesView()}catch(x){$("#m").textContent=x.message}}}
+async function courseView(c){
+  stopYTTracker();stopChatPoller();LAST_REPLY_COUNT=0;const view=++VIEW;CUR=c;CONV="";history.replaceState(null,"","/#c"+c.id);const mgr=ME.role!=="student";
+  const [vs,conversations]=await Promise.all([api(`/api/courses/${c.id}/videos`),api(`/api/courses/${c.id}/conversations`)]);
+  if(view!==VIEW)return;
+  const conversationPanel=mgr?`<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>學生對話收件匣</b><button class="ghost" id="inbox-refresh">重新整理</button></div><p class="mute">查看本課程學生和 AI 的對話，並以老師身分直接回覆。</p><select id="teacher-conv"><option value="">選擇學生對話</option></select><div class="chat" id="teacher-chat" aria-live="polite"></div><div class="row chat-input"><textarea id="teacher-reply" maxlength="1000" rows="2" placeholder="以老師身分回覆（最多 1000 字）"></textarea><button id="teacher-send" disabled>回覆</button></div><p class="msg" id="teacher-msg"></p></div>`:
+  `<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>影片與課程問答</b><button class="ghost" id="nc">新對話</button></div>${vs.some(v=>v.has_transcript)?'<p class="mute">可問影片重點、片中例句或指定時間點，也能接續追問；回答會附影片時間來源。</p>':`<p class="mute">可在這裡問影片內容，例如「影片 1:20 的例句怎麼理解？」目前尚未完成實際字幕索引。老師可先取得 YouTube 字幕；若沒有字幕，系統會嘗試用本機語音辨識。完成索引後再提問。</p>`}<select id="convsel" aria-label="最近對話" style="margin-top:8px"><option value="">新對話</option>${conversations.map(x=>`<option value="${esc(x.conv)}">${esc(x.preview||"對話")}（${new Date(x.updated_at*1000).toLocaleString()}）</option>`).join("")}</select><div class="chat" id="chat" aria-live="polite"></div><div class="row chat-input"><textarea id="qi" maxlength="50" rows="2" aria-label="輸入問題" placeholder="例如：影片 1:20 的例句怎麼理解？"></textarea><button id="ask">提問</button></div><p class="mute" id="left"></p></div>`;
+  app.innerHTML=`<button class="ghost" onclick="coursesView()">返回課程列表</button><h2 style="margin:12px 0">${esc(c.title)} ${mgr?`<span class="tag">${CS[c.status]}</span>`:""}</h2>
+  <div class="split"><div><div id="player" class="box mute">點擊播放觀看課程影片；回答引用會依已匯入的字幕時間跳轉。</div>
+  <div class="box" style="margin-top:16px"><b>課程影片</b>${vs.map(v=>`<div class="vid" id="vrow${v.id}"><span>${esc(v.title)}${v.mounted?' <span class="mute">（掛載自其他課程）</span>':""} <span class="video-status st-${v.status}">${ST[v.status]}</span>${ME.role==="student"&&v.completed?' <span class="ok">已看完</span>':""}${mgr&&v.status==="completed"?` <span class="mute">${v.done_count} 人看完</span>`:""}<br><span class="mute video-error">${esc(v.error||"")}</span></span>
+  <span class="row">${v.status==="completed"?`<button class="ghost" onclick='play({video_id:${v.id},youtube_id:"${v.youtube_id}",has_file:${v.has_file},start:0,text:""})'>播放</button>`:""}
+  ${ME.role==="student"&&v.status==="completed"&&!v.completed&&!v.has_file&&!v.youtube_id?`<button class="ghost" onclick="markDone(${v.id})">我看完了</button>`:""}
+  ${mgr&&v.youtube_status?`<span class="mute">YouTube：${esc(YTS[v.youtube_status]||v.youtube_status)}</span>`:""}
+  ${mgr&&v.youtube_error?`<span class="mute">YouTube：${esc(v.youtube_error)}</span>`:""}${mgr&&v.youtube_id&&!v.mounted?`<button class="ghost" onclick="importYouTubeTranscript(${v.id})">匯入 YouTube 字幕</button><input id="subtitle${v.id}" type="file" accept=".srt,.vtt" hidden onchange="updateVideoSubtitle(${v.id})"><button class="ghost" onclick="document.getElementById('subtitle${v.id}').click()">上傳字幕檔</button>`:""}${mgr&&v.status==="completed"&&v.youtube_status==="failed"?`<button class="ghost" onclick="retryYoutube(${v.id})">重試 YouTube 上傳</button>`:""}
+  ${mgr&&v.status==="failed"?`<button onclick="retry(${v.id})">重試</button>`:""}${mgr?(v.mounted?`<button class="ghost" onclick="unmount(${v.id})">解除掛載</button>`:`<button class="ghost" onclick="mountDlg(${v.id})">掛載</button><button class="ghost" onclick="delVideo(${v.id})">刪除</button>`):""}</span></div>`).join("")||'<p class="mute">這門課還沒有影片。</p>'}</div></div>
+  ${conversationPanel}</div>
+  <div id="quiz-area"></div>
+  ${mgr?mgrPanels(c):""}`;
+  QUIZ_VIDEOS=vs;if(mgr){loadTeacherInbox();$("#inbox-refresh").onclick=loadTeacherInbox;$("#teacher-reply").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();sendTeacherReply()}})}
+  else $("#convsel").onchange=()=>openConversation($("#convsel").value);
+  if(!mgr){
+  $("#ask").onclick=send;const qi=$("#qi");qi.addEventListener("keydown",e=>{
+    if(e.key!=="Enter"||e.isComposing||e.keyCode===229)return;
+    if(e.shiftKey)return;
+    e.preventDefault();send()
+  });
+  $("#nc").onclick=()=>{CONV="";$("#convsel").value="";$("#chat").innerHTML="";$("#left").textContent="已開始新對話。"};
+  }
+  if(mgr){$("#up").onclick=upload;$("#bu").onclick=uploadBatch;$("#en").onclick=enroll;$("#sv").onclick=saveCourse;$("#fq").onclick=async()=>{await api(`/api/courses/${c.id}/faq`,{method:"DELETE"});$("#cm").textContent="已清除常見問題快取"};$("#dc").onclick=delCourse;loadRoster();loadBatches();CHAT_POLL_TIMER=setInterval(loadTeacherInbox,10000);if(vs.some(v=>["queued","processing"].includes(v.status)))VIDEO_STATUS_TIMER=setInterval(pollCourseVideoStatuses,5000)}const preview=vs.find(v=>v.status==="completed"&&v.youtube_id);if(preview)play({video_id:preview.id,youtube_id:preview.youtube_id,has_file:preview.has_file,start:0,text:""},false,false);loadQuiz();if(!mgr)CHAT_POLL_TIMER=setInterval(pollTeacherReplies,8000)}
+function mgrPanels(c){return `
+  <details open><summary>新增影片</summary><div class="box"><label>標題</label><input id="vt"><label>影片檔（500MB 內）</label><input id="vf" type="file" accept="video/*,audio/*">
+  <label>或 YouTube 連結</label><input id="vy"><label>字幕檔 .srt／.vtt（本機影片可選，無字幕需語音辨識；YouTube 連結也可先加入，再嘗試匯入公開字幕）</label><input id="vs" type="file" accept=".srt,.vtt">
+  <p class="msg" id="vm"></p><button id="up">上傳並處理</button></div></details>
+  <details><summary>批次上傳（一次最多 10 支）</summary><div class="box"><label>影片檔（可多選，每支 500MB 內）</label><input id="bf" type="file" multiple accept="video/*,audio/*">
+  <label>字幕檔 .srt／.vtt（選填，多選；檔名須和影片相同，例如 lesson1.mp4 對應 lesson1.srt）</label><input id="bs" type="file" multiple accept=".srt,.vtt">
+  <p class="msg" id="bm"></p><button id="bu">建立批次並處理</button><div id="bl" style="margin-top:12px"></div></div></details>
+  <details><summary>修課名單</summary><div class="box"><label>每行一位：Email，或「Email,學號」（尚無帳號者用學號當初始密碼，至少 8 碼；單次最多 200 筆）</label><textarea id="el" placeholder="s1@school.edu.tw&#10;s2@school.edu.tw,11246001"></textarea>
+  <p class="msg" id="em"></p><button id="en">加入名單</button><div id="roster" style="margin-top:12px"></div></div></details>
+  <details><summary>課程設定</summary><div class="box"><label>名稱</label><input id="st" value="${esc(c.title)}"><label>簡介</label><input id="sd" value="${esc(c.descr)}">
+  <label>狀態（發布後學生才看得到）</label><select id="ss">${Object.entries(CS).map(([k,v])=>`<option value="${k}" ${k===c.status?"selected":""}>${v}</option>`).join("")}</select>
+  <p class="msg" id="cm"></p><div class="row"><button id="sv">儲存設定</button><button class="ghost" id="fq">清除常見問題快取</button><button class="ghost" id="dc">刪除課程</button></div></div></details>`}
+function addQ(t){$("#chat").insertAdjacentHTML("beforeend",`<div class="q">${esc(t)}</div>`);$("#chat").scrollTop=1e9}
+function addA(d){
+  const missingTranscript=d.refused&&/目前只有示範字幕|尚未匯入影片實際字幕|尚無已匯入/.test(d.answer);
+  const s=(d.sources||[]).map((x,i)=>`<button class="src" data-i="${i}"><span class="ts">${x.demo_subtitle?"示範字幕（非逐字稿）":`${fmt(x.start)}–${fmt(x.end)}`}</span>${esc(x.title)}：${esc(x.text.slice(0,60))}…</button>`).join("");
+  $("#chat").insertAdjacentHTML("beforeend",`<div class="a ${d.refused?(missingTranscript?"notice":"no"):""}">${formatAnswer(d.answer)}${d.cached?' <span class="mute">（常見問題快取）</span>':""}${s}</div>`);
+  $("#chat").lastElementChild.querySelectorAll(".src").forEach(b=>b.onclick=()=>play(d.sources[b.dataset.i]));$("#chat").scrollTop=1e9}
+async function openConversation(conv){
+  const cid=CUR.id;CONV=conv;LAST_REPLY_COUNT=0;$("#chat").innerHTML="";
+  if(!conv){$("#left").textContent="新對話，可以開始提問。";return}
+  $("#left").textContent="載入對話中…";
+  try{const rows=await api(`/api/courses/${cid}/conversations/${encodeURIComponent(conv)}`);if(!CUR||CUR.id!==cid||CONV!==conv)return;
+    rows.forEach(r=>{if(r.kind==="student_question")addQ(r.text);else if(r.kind==="ai_answer")addA({answer:r.answer,refused:!!r.refused,sources:r.sources||[]});else if(r.kind==="teacher_reply")addT(r.text,r.teacher)});LAST_REPLY_COUNT=rows.filter(r=>r.kind==="teacher_reply").length;$("#left").textContent="已載入最近對話，可以接著追問。"
+  }catch(x){CONV="";$("#convsel").value="";$("#left").textContent=x.message}}
+async function pollTeacherReplies(){
+  if(!CUR||ME?.role!=="student"||!CONV||!$("#chat"))return;const cid=CUR.id,conv=CONV;
+  try{const rows=await api(`/api/courses/${cid}/conversations/${encodeURIComponent(conv)}`);if(!CUR||CUR.id!==cid||CONV!==conv)return;
+    const replies=rows.filter(r=>r.kind==="teacher_reply");if(replies.length>LAST_REPLY_COUNT){replies.slice(LAST_REPLY_COUNT).forEach(r=>addT(r.text,r.teacher));LAST_REPLY_COUNT=replies.length;nav()}
+  }catch{}
+}
+function addT(text,name="老師"){$("#chat").insertAdjacentHTML("beforeend",`<div class="teacher-reply"><b>${esc(name)}（老師）</b><br>${esc(text)}</div>`);$("#chat").scrollTop=1e9}
+async function loadTeacherInbox(){
+  if(!CUR||ME.role!=="teacher")return;const sel=$("#teacher-conv"),old=sel.value,oldLabel=sel.selectedOptions?.[0]?.textContent||"";
+  try{const rows=await api(`/api/courses/${CUR.id}/teacher-conversations`);sel.innerHTML='<option value="">選擇學生對話</option>'+rows.map(r=>`<option value="${esc(JSON.stringify({uid:r.user_id,conv:r.conv}))}">${esc(r.name)}（${esc(r.email)}）｜${esc(r.preview||"對話")}｜${new Date(r.updated_at*1000).toLocaleString()}</option>`).join("");
+    if([...sel.options].some(x=>x.value===old))sel.value=old;
+    sel.onchange=()=>openTeacherConversation(sel.value);$("#teacher-send").disabled=!sel.value;$("#teacher-send").onclick=sendTeacherReply;
+    if(sel.value){if(sel.value!==old||sel.selectedOptions[0]?.textContent!==oldLabel)await openTeacherConversation(sel.value)}else{$("#teacher-chat").innerHTML="";$("#teacher-send").disabled=true}
+  }catch(e){$("#teacher-msg").textContent=e.message}}
+async function openTeacherConversation(value){
+  const sel=$("#teacher-conv");if(!value){$("#teacher-chat").innerHTML="";$("#teacher-send").disabled=true;return}
+  const selected=JSON.parse(value);window.TEACHER_CONV=selected;$("#teacher-send").disabled=false;
+  try{const rows=await api(`/api/courses/${CUR.id}/teacher-conversations/${selected.uid}/${encodeURIComponent(selected.conv)}`),chat=$("#teacher-chat");chat.innerHTML="";
+    rows.forEach(r=>{if(r.kind==="student_question")chat.insertAdjacentHTML("beforeend",`<div class="q"><b>學生</b><br>${esc(r.text)}</div>`);else if(r.kind==="ai_answer"){const src=(r.sources||[]).map(s=>`<button class="src" onclick="playCourseVideo(${Number(s.video_id)},${Number(s.start)||0})">${esc(s.title)} ${fmt(s.start)}–${fmt(s.end)}：${esc(s.text.slice(0,80))}</button>`).join("");chat.insertAdjacentHTML("beforeend",`<div class="a"><b>AI 回答</b><br>${formatAnswer(r.answer)}${src}</div>`)}else if(r.kind==="teacher_reply")chat.insertAdjacentHTML("beforeend",`<div class="teacher-reply"><b>${esc(r.teacher)}（老師）</b><br>${esc(r.text)}</div>`)});chat.scrollTop=1e9;
+  }catch(e){$("#teacher-msg").textContent=e.message}}
+async function sendTeacherReply(){
+  const target=window.TEACHER_CONV,text=$("#teacher-reply").value.trim();if(!target||!text)return;
+  try{await api(`/api/courses/${CUR.id}/teacher-conversations/${target.uid}/${encodeURIComponent(target.conv)}/reply`,{json:{text}});$("#teacher-reply").value="";$("#teacher-msg").textContent="已傳送老師回覆";await loadTeacherInbox()}catch(e){$("#teacher-msg").textContent=e.message}}
+function rememberConversation(conv,preview){
+  const sel=$("#convsel");if(!sel)return;
+  if(![...sel.options].some(o=>o.value===conv)){const op=document.createElement("option");op.value=conv;op.textContent=`${preview.slice(0,36)}${preview.length>36?"…":""}（剛剛）`;sel.add(op)}
+  sel.value=conv
+}
+function stopYTTracker(){if(YTWatchTimer){clearInterval(YTWatchTimer);YTWatchTimer=null}if(YTPlayerInstance){try{YTPlayerInstance.destroy()}catch{}YTPlayerInstance=null}}
+function loadYTAPI(){return new Promise(resolve=>{if(window.YT&&window.YT.Player)return resolve(true);const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{if(typeof prev==="function")prev();resolve(!!(window.YT&&window.YT.Player))};if(!document.querySelector('script[data-youtube-iframe-api]')){const s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.dataset.youtubeIframeApi="1";s.onerror=()=>resolve(false);document.head.appendChild(s)}})}
+async function watchYouTube(id,player){if(ME.role!=="student"||YTCompletedVideos.has(id))return;const duration=player.getDuration(),current=player.getCurrentTime();if(duration>0&&current/duration>=.8){YTCompletedVideos.add(id);try{await api(`/api/videos/${id}/watch`,{json:{pct:80}});if(YTWatchTimer){clearInterval(YTWatchTimer);YTWatchTimer=null}const row=document.getElementById(`vrow${id}`),name=row?.querySelector("span");if(name&&!name.querySelector(".ok"))name.insertAdjacentHTML("beforeend",' <span class="ok">已看完</span>')}catch{YTCompletedVideos.delete(id)}}}
+function play(x,autoplay=true,trackOpen=true){
+  stopYTTracker();
+  if(trackOpen&&x.video_id)api(`/api/videos/${x.video_id}/open`,{method:"POST"}).catch(()=>{});
+  if(trackOpen&&ME.role==="student"&&x.video_id)api(`/api/videos/${x.video_id}/watch`,{json:{pct:0}}).catch(()=>{});
+  const t=x.demo_subtitle?0:Math.floor(x.start),P=$("#player");P.className="";
+  if(x.youtube_id){P.innerHTML=`<iframe id="ytplayer" src="https://www.youtube.com/embed/${encodeURIComponent(x.youtube_id)}?start=${t}&autoplay=${autoplay?1:0}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay;encrypted-media" allowfullscreen></iframe>`;const frame=$("#ytplayer");loadYTAPI().then(ok=>{if(!ok||!frame?.isConnected)return;YTPlayerInstance=new YT.Player(frame,{events:{onStateChange:e=>{if(e.data===YT.PlayerState.PLAYING&&ME.role==="student"){if(YTWatchTimer)clearInterval(YTWatchTimer);YTWatchTimer=setInterval(()=>watchYouTube(x.video_id,YTPlayerInstance),1000)}else if(YTWatchTimer){clearInterval(YTWatchTimer);YTWatchTimer=null}},onError:e=>{const reason=e.data===150||e.data===101?"影片上傳者禁止在其他網站嵌入播放，程式無法解除此限制。請在 YouTube 開啟，或改用自有／允許嵌入的影片。":`目前無法嵌入播放（YouTube 錯誤 ${e.data}）。`;P.innerHTML=`<p class="mute">${reason}</p><a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${encodeURIComponent(x.youtube_id)}">在 YouTube 開啟</a>`}}})})}
+  else if(x.has_file){P.innerHTML=`<video controls src="/media/${x.video_id}?t=${encodeURIComponent(T)}"></video>`;const v=P.querySelector("video");let done=false;
+    v.onloadedmetadata=()=>{v.currentTime=t;v.play().catch(()=>{})};
+    v.ontimeupdate=()=>{if(!done&&ME.role==="student"&&v.duration&&v.currentTime/v.duration>=.8){done=true;api(`/api/videos/${x.video_id}/watch`,{json:{pct:80}}).then(()=>courseView(CUR))}}}
+  else P.innerHTML=`<div class="box mute">示範資料沒有影片檔。${x.text?`這段在 ${fmt(x.start)}–${fmt(x.end)}：${esc(x.text)}`:""}</div>`}
+async function markDone(id){await api(`/api/videos/${id}/watch`,{json:{pct:100}});courseView(CUR)}
+async function send(){
+  const q=$("#qi").value.trim();if(!q)return;$("#qi").value="";addQ(q);
+  try{const d=await api(`/api/courses/${CUR.id}/ask`,{json:{question:q,conversation:CONV}});CONV=d.conversation;rememberConversation(CONV,q);addA(d);$("#left").textContent=ME.role==="student"?`今天還能問 ${d.remaining} 題。`:""}
+  catch(x){addA({answer:x.message,refused:true,sources:[]});$("#chat").lastElementChild.insertAdjacentHTML("beforeend",'<button class="src retry">重試這一題</button>');$("#chat").lastElementChild.querySelector(".retry").onclick=()=>{$("#qi").value=q;send()}}}
+async function upload(){
+  const f=new FormData();f.append("title",$("#vt").value||"未命名影片");f.append("youtube_url",$("#vy").value);
+  if($("#vf").files[0])f.append("video",$("#vf").files[0]);if($("#vs").files[0])f.append("subtitle",$("#vs").files[0]);
+  $("#vm").textContent="上傳中…";
+  try{await api(`/api/courses/${CUR.id}/videos`,{method:"POST",body:f});courseView(CUR)}catch(x){$("#vm").textContent=x.message}}
+async function updateVideoSubtitle(id){const input=document.getElementById(`subtitle${id}`),file=input?.files?.[0];if(!file)return;const data=new FormData();data.append("subtitle",file);try{await api(`/api/videos/${id}/subtitles`,{method:"POST",body:data});alert("字幕已送入索引；完成後重新開啟課程，問答與腳本就會依據這份影片字幕。");courseView(CUR)}catch(e){alert(e.message);input.value=""}}
+async function importYouTubeTranscript(id){if(!confirm("開始處理這支 YouTube 影片？系統會先抓 CC／自動字幕，抓不到時改用 yt-dlp，再不行才下載音訊並由本機 faster-whisper 轉錄。音訊轉錄會使用你的電腦算力與網路流量；字幕擷取和 Whisper 不呼叫 Gemini。"))return;try{const d=await api(`/api/videos/${id}/youtube-transcript`,{method:"POST"});alert("已排入處理：先抓字幕，無字幕時會改用本機 Whisper。完成後可用於影片問答、自動出題與 LINE 聊天；若要 Gemini 向量索引及自動出題，仍會使用 Gemini API 額度。");courseView(CUR)}catch(e){alert(e.message)}}
+async function pollCourseVideoStatuses(){if(!CUR||ME?.role!=="teacher")return;const cid=CUR.id;try{const rows=await api(`/api/courses/${cid}/videos`);if(!CUR||CUR.id!==cid)return;let busy=false;for(const v of rows){const row=document.getElementById(`vrow${v.id}`);if(!row)continue;const status=row.querySelector(".video-status"),err=row.querySelector(".video-error");const wasBusy=status&&/st-(queued|processing)/.test(status.className);if(status){status.className=`video-status st-${v.status}`;status.textContent=ST[v.status]||v.status}if(err)err.textContent=v.error||"";if(["queued","processing"].includes(v.status))busy=true;if(wasBusy&&v.status==="completed"){QUIZ_VIDEOS=rows;const option=$("#quiz-video option[value='"+v.id+"']");if(option)option.textContent=`${v.title}（字幕已索引）`}}if(!busy&&VIDEO_STATUS_TIMER){clearInterval(VIDEO_STATUS_TIMER);VIDEO_STATUS_TIMER=null}}catch{} }
+async function retry(id){await api(`/api/videos/${id}/retry`,{method:"POST"});courseView(CUR)}
+async function retryYoutube(id){try{await api(`/api/videos/${id}/youtube/retry`,{method:"POST"});alert("已排入 YouTube 上傳");courseView(CUR)}catch(x){alert(x.message)}}
+async function delVideo(id){if(confirm("確定刪除這支影片？可檢索的片段與快取會一併移除。")){await api(`/api/videos/${id}`,{method:"DELETE"});courseView(CUR)}}
+async function loadRoster(){
+  const r=await api(`/api/courses/${CUR.id}/enrollments`);
+  $("#roster").innerHTML=r.length?`<table><tr><th>姓名</th><th>Email</th><th>狀態</th><th></th></tr>${r.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.email)}</td><td>${s.status==="active"?"修課中":"已撤銷"}</td><td>${s.status==="active"?`<button class="ghost" onclick="revoke(${s.id})">撤銷</button>`:""}</td></tr>`).join("")}</table>`:'<p class="mute">還沒有學生。</p>'}
+async function enroll(){try{const d=await api(`/api/courses/${CUR.id}/enroll`,{json:{lines:$("#el").value}});
+  $("#em").className="msg ok";$("#em").textContent=`加入 ${d.added} 位（新建帳號 ${d.created} 位）${d.skipped.length?`；略過 ${d.skipped.length} 筆：`+d.skipped.map(s=>`${s.line}（${s.reason}）`).join("、"):""}`;$("#el").value="";loadRoster()}catch(x){$("#em").className="msg";$("#em").textContent=x.message}}
+async function revoke(id){await api(`/api/courses/${CUR.id}/revoke/${id}`,{method:"POST"});loadRoster()}
+async function saveCourse(){try{await api(`/api/courses/${CUR.id}`,{method:"PATCH",json:{title:$("#st").value,descr:$("#sd").value,status:$("#ss").value}});$("#cm").className="msg ok";$("#cm").textContent="已儲存";CUR={...CUR,title:$("#st").value,descr:$("#sd").value,status:$("#ss").value}}catch(x){$("#cm").textContent=x.message}}
+async function delCourse(){if(confirm("確定刪除整門課程？影片、片段、修課名單與提問紀錄都會移除，無法復原。")){await api(`/api/courses/${CUR.id}`,{method:"DELETE"});coursesView()}}
+async function notifView(){
+  const view=++VIEW;
+  const d=await api("/api/notifications");
+  if(view!==VIEW)return;
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><h1>通知</h1><button class="ghost" id="ra">全部標為已讀</button></div><div class="box">${d.items.map(n=>`<div class="vid ${n.read?"dim":""}"><span>${esc(n.text)}<br><span class="mute">${new Date(n.ts*1000).toLocaleString()}</span></span>${n.read?"":`<button class="ghost" onclick="readOne(${n.id})">已讀</button>`}</div>`).join("")||'<p class="mute">沒有通知。</p>'}</div>`;
+  $("#ra").onclick=async()=>{await api("/api/notifications/read",{method:"POST"});nav();notifView()}}
+async function readOne(id){await api(`/api/notifications/read?id=${id}`,{method:"POST"});nav();notifView()}
+async function lineView(){
+  const view=++VIEW;
+  const s=await api("/api/line/status");
+  if(view!==VIEW)return;
+  app.innerHTML=`<div class="box" style="max-width:560px;margin:20px auto"><h2>LINE 課程提問</h2>
+  ${!s.configured?'<p>LINE Bot 尚未設定，請聯絡系統維護者。</p>':s.linked?`<p class="ok">LINE 帳號已綁定</p><p>在 LINE 對話輸入「切換課程」選課，之後可直接詢問影片內容；回答會依已索引的影片字幕提供時間來源。</p><button class="ghost" id="ub">解除綁定</button>`:`<p>按下方按鈕產生 10 分鐘有效的一次性綁定碼，再把代碼傳給 LINE Bot。</p><p>${s.basic_id?`LINE 官方帳號：<a href="https://line.me/R/ti/p/${encodeURIComponent(s.basic_id)}" target="_blank" rel="noopener">開啟 LINE 官方帳號</a>`:"尚未設定官方帳號連結，可在 LINE 中搜尋 Bot 加入好友"}</p><button id="gc" class="desktop-line-action">產生綁定碼</button><button id="gm" class="mobile-line-action">複製綁定碼並開啟 LINE</button><p id="lc" class="msg" aria-live="polite"></p>`}
+  <p class="mute">LINE 提問會共用網站的每日與每月提問額度。</p></div>`;
+  if($("#gc"))$("#gc").onclick=()=>createLineBindingCode(false);
+  if($("#gm"))$("#gm").onclick=()=>createLineBindingCode(true);
+  if($("#ub"))$("#ub").onclick=async()=>{await api("/api/line/bind",{method:"DELETE"});lineView()};
+}
+async function createLineBindingCode(openLine){
+  const popup=openLine?window.open("about:blank","_blank"):null,button=$(openLine?"#gm":"#gc"),status=$("#lc");
+  button.disabled=true;status.className="msg";status.textContent="正在產生一次性綁定碼…";
+  try{
+    const d=await api("/api/line/code",{method:"POST"});let copied=false;
+    if(openLine){try{await navigator.clipboard.writeText(d.code);copied=true}catch{}}
+    status.className="msg ok";status.textContent=openLine?(copied?`綁定碼 ${d.code} 已複製，請在 LINE 聊天室貼上並傳送。`:`綁定碼：${d.code}（10 分鐘內有效）。請複製後再開啟 LINE。`):`綁定碼：${d.code}（10 分鐘內有效）`;
+    const lineUrl=d.basic_id?`https://line.me/R/ti/p/${encodeURIComponent(d.basic_id)}`:"";
+    if(openLine&&lineUrl){if(popup)popup.location.href=lineUrl;else{const link=document.createElement("a");link.href=lineUrl;link.target="_blank";link.rel="noopener";link.textContent="開啟 LINE 官方帳號";link.className="ghost";link.style.cssText="display:inline-block;margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px";status.append(document.createElement("br"),link)}}else if(popup)popup.close();
+  }catch(x){if(popup)popup.close();status.className="msg";status.textContent=x.message}
+  finally{button.disabled=false}
+}
+function profileView(){
+  VIEW++;
+  app.innerHTML=`<div class="box" style="max-width:480px;margin:20px auto"><h2>個人資料</h2><label>頭像（JPEG、PNG、WebP，1 MiB 內，僅本人看得到）</label>${ME.avatar?`<img class="av" style="width:56px;height:56px" alt="" src="/api/me/avatar?t=${encodeURIComponent(T)}&v=${Date.now()}">`:""}
+  <input id="pa" type="file" accept="image/jpeg,image/png,image/webp"><div class="row" style="margin-top:6px"><button class="ghost" onclick="avUpload()">上傳頭像</button>${ME.avatar?'<button class="ghost" onclick="avDel()">移除頭像</button>':""}</div><p class="msg" id="am"></p><label>姓名</label><input id="pn" value="${esc(ME.name)}"><label>Email</label><input id="pe" value="${esc(ME.email)}">
+  <label>新密碼（不改請留空，至少 8 字元）</label><input id="pp" type="password"><label>目前密碼（變更 Email 或密碼時必填）</label><input id="pc" type="password"><p class="msg" id="m"></p><button id="sv">儲存</button></div>`;
+  $("#sv").onclick=async()=>{try{const b={name:$("#pn").value,current_password:$("#pc").value};if($("#pe").value!==ME.email)b.email=$("#pe").value;if($("#pp").value)b.password=$("#pp").value;
+    await api("/api/me",{method:"PATCH",json:b});ME=await api("/api/me");nav();$("#m").className="msg ok";$("#m").textContent="已儲存"}catch(x){$("#m").className="msg";$("#m").textContent=x.message}}}
+async function avUpload(){const f=$("#pa").files[0];if(!f)return;const fd=new FormData();fd.append("file",f);
+  try{await api("/api/me/avatar",{method:"POST",body:fd});ME=await api("/api/me");nav();profileView()}catch(x){$("#am").textContent=x.message}}
+async function avDel(){await api("/api/me/avatar",{method:"DELETE"});ME=await api("/api/me");nav();profileView()}
+function reportView(){
+  VIEW++;
+  app.innerHTML=`<div class="box" style="max-width:480px;margin:20px auto"><h2>回報問題</h2><label>類別</label><select id="rc"><option>影片播放</option><option>問答結果</option><option>帳號登入</option><option>其他</option></select>
+  <label>影響程度</label><select id="rs"><option>低</option><option selected>中</option><option>高</option></select><label>描述</label><textarea id="rd"></textarea>
+  <label>截圖（選填，最多 3 張，JPEG／PNG／WebP，每張 10 MiB 內）</label><input id="ri" type="file" multiple accept="image/jpeg,image/png,image/webp"><p class="msg" id="m"></p><button id="sv">送出回報</button></div>`;
+  $("#sv").onclick=async()=>{const f=new FormData();f.append("category",$("#rc").value);f.append("severity",$("#rs").value);f.append("descr",$("#rd").value);[...$("#ri").files].forEach(x=>f.append("images",x));
+    try{await api("/api/reports",{method:"POST",body:f});$("#m").className="msg ok";$("#m").textContent="已送出，老師會處理";$("#rd").value="";$("#ri").value=""}catch(x){$("#m").className="msg";$("#m").textContent=x.message}}}
+async function uploadBatch(){
+  const fs=[...$("#bf").files];if(!fs.length){$("#bm").className="msg";return $("#bm").textContent="請先選擇影片檔"}
+  if(fs.length>10){$("#bm").className="msg";return $("#bm").textContent="一次最多 10 支"}
+  const f=new FormData();fs.forEach(x=>f.append("files",x));[...$("#bs").files].forEach(x=>f.append("subtitles",x));$("#bm").className="msg";$("#bm").textContent="上傳中…";
+  try{const d=await api(`/api/courses/${CUR.id}/batches`,{method:"POST",body:f});const bad=d.items.filter(i=>!i.ok);$("#bm").className="msg ok";
+    $("#bm").textContent=`已建立批次 #${d.batch}：${d.items.length-bad.length} 支開始處理${bad.length?`；${bad.length} 支上傳失敗：`+bad.map(i=>`${i.title}（${i.error}）`).join("、"):""}`;loadBatches()}catch(x){$("#bm").className="msg";$("#bm").textContent=x.message}}
+async function loadBatches(){const b=await api(`/api/courses/${CUR.id}/batches`);
+  $("#bl").innerHTML=b.length?b.map(x=>`<div class="vid" style="align-items:flex-start"><span><b>批次 #${x.id}</b>　成功 ${x.completed}・失敗 ${x.failed}・處理中 ${x.pending}<br>${x.videos.map(v=>`<span class="st-${v.status}">${esc(v.title)}：${ST[v.status]}</span>${v.error?` <span class="mute">${esc(v.error)}</span>`:""}`).join("<br>")}</span>${x.failed?`<button onclick="retryBatch(${x.id})">重試失敗項目</button>`:""}</div>`).join(""):'<p class="mute">還沒有批次。</p>'}
+async function retryBatch(id){const b=(await api(`/api/courses/${CUR.id}/batches`)).find(x=>x.id===id);for(const v of b.videos.filter(v=>v.status==="failed"))await api(`/api/videos/${v.id}/retry`,{method:"POST"}).catch(()=>{});loadBatches();}
+async function unmount(id){if(confirm("解除掛載不會刪除影片本身，只是這門課不再使用它。確定？")){await api(`/api/videos/${id}/mount/${CUR.id}`,{method:"DELETE"});courseView(CUR)}}
+async function mountDlg(id){
+  const all=(await api("/api/courses")).filter(c=>c.id!==CUR.id),m=await api(`/api/videos/${id}/mounts`),opts=all.filter(c=>!m.some(x=>x.id===c.id));
+  if(!all.length)return alert("你沒有其他可掛載的課程");if(!opts.length)return alert("這支影片已掛載到你所有的課程");
+  const n=prompt("要掛載到哪一門課？輸入編號：\n"+opts.map((c,i)=>`${i+1}. ${c.title}`).join("\n")),c=opts[parseInt(n)-1];if(!c)return;
+  try{await api(`/api/videos/${id}/mount`,{json:{course_id:c.id}});alert("已掛載到「"+c.title+"」，兩門課共用同一份逐字稿")}catch(x){alert(x.message)}}
+async function adminView(){
+  history.replaceState(null,"","/admin");
+  const view=++VIEW;nav();app.innerHTML='<div class="box">正在載入管理後台…</div>';
+  let s,us,rp,adminCourses,adminVideos;try{[s,us,rp,adminCourses,adminVideos]=await Promise.all([api("/api/admin/stats"),api("/api/admin/users"),api("/api/admin/reports"),api("/api/admin/courses"),api("/api/admin/videos")])}
+  catch(x){if(view===VIEW)app.innerHTML=`<div class="box"><h1>管理後台載入失敗</h1><p class="msg">${esc(x.message)}</p><button onclick="adminView()">重新載入</button></div>`;return}
+  if(view!==VIEW)return;
+  const teachers=us.filter(x=>x.role==="teacher"&&x.active);
+  app.innerHTML=`<h1>管理後台</h1><div class="stats">${[["學生",s.students],["老師",s.teachers],["課程",s.courses],["可提問影片",s.videos],["提問總數",s.questions],["被拒答",s.refused],["待處理回報",s.open_reports]].map(([k,v])=>`<div class="box"><b>${v}</b>${k}</div>`).join("")}</div>
+  <div class="stats">${[["登入次數",s.event_counts.login],["影片開啟次數",s.event_counts.video_open],["測驗完成次數",s.event_counts.quiz_submit]].map(([k,v])=>`<div class="box"><b>${v}</b>${k}</div>`).join("")}</div>
+  <p class="mute">服務設定：資料庫 ${s.services.database?"正常":"異常"}；問答 ${s.services.gemini_configured?"Gemini 已設定":"離線模式"}；語音辨識 ${s.services.whisper_installed?"已安裝":"未安裝"}；LINE ${s.services.line_configured?"已設定（尚未連線驗證）":"未設定"}；YouTube ${s.services.youtube_configured?"已設定（尚未連線驗證）":"未設定"}；SMTP ${s.services.smtp_configured?"已設定":"未設定"}</p>
+  <details open><summary>近期提問</summary><div class="box"><table>${s.recent.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.title||"")}</td><td>${esc(r.q)}</td><td>${r.refused?"拒答":"已回答"}</td></tr>`).join("")||"<tr><td>尚無提問</td></tr>"}</table></div></details>
+  <details><summary>近期系統事件</summary><div class="box"><table>${s.events.map(e=>`<tr><td>${new Date(e.ts*1000).toLocaleString()}</td><td>${esc(e.name||"系統")}</td><td>${esc(e.title||"")}</td><td>${esc(({login:"登入",video_open:"開啟影片",quiz_submit:"完成測驗",question:"提問",question_refused:"無依據拒答",line_bind:"綁定 LINE"})[e.event]||e.event)}</td></tr>`).join("")||"<tr><td>尚無事件</td></tr>"}</table></div></details>
+  <details><summary>發送系統公告</summary><div class="box"><textarea id="an"></textarea><p class="msg" id="am"></p><button id="sa">發送給所有啟用中的學生</button></div></details>
+  <details><summary>使用者管理</summary><div class="box"><table><tr><th>姓名</th><th>Email</th><th>角色</th><th>狀態</th><th>學生每日提問額度</th></tr>${us.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td>
+  <td><select onchange="editUser(${u.id},{role:this.value})">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}" ${k===u.role?"selected":""}>${v}</option>`).join("")}</select></td>
+  <td><select onchange="editUser(${u.id},{active:this.value==='1'})"><option value="1" ${u.active?"selected":""}>啟用</option><option value="0" ${u.active?"":"selected"}>停用</option></select></td>
+  <td>${u.role==="student"?`<div class="row" style="align-items:center;flex-wrap:wrap"><input id="dl${u.id}" type="number" min="0" max="1000" placeholder="全站預設" value="${u.daily_limit??""}" style="width:110px"><button class="ghost" onclick="saveDailyLimit(${u.id})">儲存</button><button class="ghost" onclick="resetDailyLimit(${u.id})">預設</button></div>`:"—"}</td></tr>`).join("")}</table><p class="msg" id="um"></p></div></details>
+  <details><summary>課程授課教師指派</summary><div class="box"><table><tr><th>課程</th><th>狀態</th><th>目前教師</th><th>重新指派</th></tr>${adminCourses.map(c=>`<tr><td>${esc(c.title)}</td><td>${esc(CS[c.status]||c.status)}</td><td>${esc(c.owner_name||"未指派")}</td><td><select id="co${c.id}" ${teachers.length?"":"disabled"}>${teachers.map(t=>`<option value="${t.id}" ${t.id===c.owner_id?"selected":""}>${esc(t.name)}（${esc(t.email)}）</option>`).join("")}</select> <button class="ghost" onclick="assignCourse(${c.id})" ${teachers.length?"":"disabled"}>指派</button></td></tr>`).join("")||"<tr><td>尚無課程</td></tr>"}</table></div></details>
+  <details><summary>全站影片清單</summary><div class="box"><table><tr><th>影片</th><th>課程</th><th>索引狀態</th><th>錯誤</th><th>YouTube</th></tr>${adminVideos.map(v=>`<tr><td>${esc(v.title)}</td><td>${esc(v.course_titles||v.course_title||"")}</td><td>${esc(ST[v.status]||v.status)}</td><td>${esc(v.error||"")}</td><td>${esc(YTS[v.youtube_status]||v.youtube_status||"—")}${v.youtube_error?`：${esc(v.youtube_error)}`:""}</td></tr>`).join("")||"<tr><td>尚無影片</td></tr>"}</table></div></details>
+  <details><summary>問題回報（${rp.length}）</summary><div class="box"><div class="row" style="flex-wrap:wrap;margin-bottom:12px"><select id="rf" aria-label="依狀態篩選回報" style="width:auto"><option value="">所有狀態</option>${["待處理","處理中","已解決","已關閉"].map(x=>`<option>${x}</option>`).join("")}</select><select id="rcf" aria-label="依類別篩選回報" style="width:auto"><option value="">所有類別</option>${[...new Set(rp.map(r=>r.category))].map(x=>`<option>${esc(x)}</option>`).join("")}</select></div><div id="report-list">${rp.map(r=>`<div class="vid report-row" data-report-status="${esc(r.status)}" data-report-category="${esc(r.category)}" style="align-items:flex-start"><span><b>${esc(r.category)}</b>（影響${esc(r.severity)}）${esc(r.name)}：${esc(r.descr)}<br>${Array.from({length:r.n_images},(_,i)=>`<a href="/api/reports/${r.id}/image/${i}?t=${encodeURIComponent(T)}" target="_blank"><img alt="截圖 ${i+1}" style="height:48px;margin:4px 4px 0 0;border:1px solid var(--line);border-radius:4px" src="/api/reports/${r.id}/image/${i}?t=${encodeURIComponent(T)}"></a>`).join("")}</span>
+  <span class="row"><select id="rs${r.id}">${["待處理","處理中","已解決","已關閉"].map(x=>`<option ${x===r.status?"selected":""}>${x}</option>`).join("")}</select><input id="rn${r.id}" placeholder="備註" value="${esc(r.note)}"><button onclick="saveReport(${r.id})">儲存</button></span></div>`).join("")||'<p class="mute">沒有回報。</p>'}</div></div></details>`;
+  $("#rf").onchange=filterReports;$("#rcf").onchange=filterReports;
+  $("#sa").onclick=async()=>{try{const d=await api("/api/admin/announce",{json:{text:$("#an").value}});$("#am").className="msg ok";$("#am").textContent=`已發送給 ${d.sent} 位學生`}catch(x){$("#am").textContent=x.message}}}
+async function editUser(id,b){try{await api(`/api/admin/users/${id}`,{method:"PATCH",json:b});$("#um").className="msg ok";$("#um").textContent="已更新"}catch(x){$("#um").className="msg";$("#um").textContent=x.message;adminView()}}
+async function saveDailyLimit(id){const value=$("#dl"+id).value;try{await api(`/api/admin/users/${id}`,{method:"PATCH",json:{daily_limit:value===""?null:Number(value)}});adminView()}catch(x){alert(x.message)}}
+async function resetDailyLimit(id){try{await api(`/api/admin/users/${id}`,{method:"PATCH",json:{daily_limit:null}});adminView()}catch(x){alert(x.message)}}
+async function assignCourse(id){try{await api(`/api/admin/courses/${id}/owner`,{method:"PATCH",json:{owner_id:Number($("#co"+id).value)}});adminView()}catch(x){alert(x.message)}}
+function filterReports(){const status=$("#rf").value,category=$("#rcf").value;document.querySelectorAll(".report-row").forEach(x=>{x.hidden=!!((status&&x.dataset.reportStatus!==status)||(category&&x.dataset.reportCategory!==category))})}
+async function saveReport(id){await api(`/api/admin/reports/${id}`,{method:"PATCH",json:{status:$("#rs"+id).value,note:$("#rn"+id).value}});adminView()}
+
+let QUIZ_VIDEOS=[];async function loadQuiz(){
+  if(!CUR)return;const mgr=ME.role==="teacher";let bank;
+  try{bank=await api(`/api/courses/${CUR.id}/quiz`)}catch(e){$("#quiz-area").innerHTML=`<h2 style="margin-top:28px">影片理解測驗</h2><p class="msg">${esc(e.message)}</p>`;return}
+  let out=`<h2 style="margin-top:28px">影片理解測驗</h2><p class="mute">每次作答 5 題，題目隨機選自本課程影片題庫；交卷後可查看正解與詳解，重新作答會抽新題。</p>`;
+  if(mgr){const qs=bank.questions||[],af=bank.autofill||{status:"idle",error:""},afText=af.status==="ready"||bank.count>=40?"課程題庫已準備好 40 題。":af.status==="generating"?`Gemini 正在依課程主題自動補題（目前 ${bank.count}/40）…`:af.status==="queued"?"自動補題已排入處理…":af.status==="partial"||af.status==="failed"?esc(af.error||`題庫目前 ${bank.count}/40，請重試補滿。`):bank.count?`目前已有 ${bank.count}/40 題；索引新影片後系統會自動補滿。`:"影片字幕索引完成後，系統會自動建立 40 題課程主題題庫。";out+=`<details open><summary>教師題庫（${bank.count}/40）</summary><div class="box"><p class="mute">影片字幕索引完成後，Gemini 會自動依課程主題生成 40 題理解與應用題，存入資料庫供學生隨機作答；教師可以自行出題、修改或刪除題目。</p><p id="quiz-autofill-status" class="${af.status==='failed'||af.status==='partial'?'msg':'mute'}">${afText}</p><label>題目來源影片</label><select id="quiz-video"><option value="">請選擇已完成字幕索引的影片</option>${QUIZ_VIDEOS.filter(v=>v.has_transcript).map(v=>`<option value="${v.id}">${esc(v.title)}</option>`).join("")}</select>${bank.count<40&&af.status!=="generating"&&af.status!=="queued"?`<button id="quiz-autofill" class="ghost">${af.status==='failed'||af.status==='partial'?'重試補滿 40 題':'為既有課程補滿 40 題'}</button>`:""}<details><summary>教師手動新增題目</summary><div class="box">
+    <label>題目</label><textarea id="quiz-prompt" maxlength="500" placeholder="例如：影片 1:20 中的句型表示什麼意思？"></textarea>${[0,1,2,3].map(i=>`<label>選項 ${String.fromCharCode(65+i)}</label><input id="quiz-opt${i}" maxlength="250">`).join("")}<label>正確答案</label><select id="quiz-correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select><label>詳解</label><textarea id="quiz-explanation" maxlength="1500"></textarea><p class="msg" id="quiz-msg"></p><button id="quiz-add" ${bank.count>=40?"disabled":""}>新增題目</button></div></details>
+    <h3>已建立題目</h3>${qs.map(q=>`<div class="quiz-q"><b>${esc(q.prompt)}</b><p class="mute">來源：${esc(q.video_title||"未指定影片")}</p><ol type="A">${q.options.map((o,i)=>`<li>${esc(o)}${i===q.correct_index?" ✓ 正解":""}</li>`).join("")}</ol><p>${esc(q.explanation)}</p><button class="ghost" onclick="deleteQuizQuestion(${q.id})">刪除</button></div>`).join("")||'<p class="mute">目前尚無題目。</p>'}</div></details><div class="box" style="margin-top:16px"><b>學生測驗預覽</b><p>題庫目前 ${bank.count} 題；學生需要至少 5 題才能開始。</p></div>`;
+  }else{const af=bank.autofill||{status:"idle",error:""},afText=af.status==="ready"||bank.count>=40?"課程題庫已準備好 40 題。":af.status==="generating"||af.status==="queued"?`系統正在依課程主題建立題庫（目前 ${bank.count}/40），完成至少 5 題後即可開始。`:af.status==="partial"||af.status==="failed"?esc(af.error||`題庫目前 ${bank.count}/40 題，請老師檢查補題狀態。`):bank.count<5?"題庫正在準備中；若課程影片已完成字幕索引，系統會自動建立題目。":`題庫目前 ${bank.count}/40 題（每次抽 5 題）。`;out+=`<div class="box"><p id="quiz-count">目前題庫 ${bank.count}/40 題（每次抽 5 題）。</p><p id="quiz-bank-status" class="${af.status==='failed'||af.status==='partial'?'msg':'mute'}">${afText}</p><button id="quiz-start" ${bank.count<5?"disabled":""}>${bank.count<5?"題庫準備中":"開始測驗"}</button><div id="quiz-form"></div><div id="quiz-results"></div></div>`}
+  $("#quiz-area").innerHTML=out;
+  if(mgr){$("#quiz-add").onclick=addQuizQuestion;if($("#quiz-autofill"))$("#quiz-autofill").onclick=startQuizAutofill;if(bank.count<40&&["queued","generating"].includes(af.status))startQuizAutofillPoll()}
+  else{if($("#quiz-start"))$("#quiz-start").onclick=startQuizAttempt;if(bank.count<5&&["queued","generating"].includes((bank.autofill||{}).status))startQuizAutofillPoll()}
+}
+async function addQuizQuestion(){
+  const options=[0,1,2,3].map(i=>document.getElementById(`quiz-opt${i}`).value.trim());
+  const prompt=$("#quiz-prompt").value.trim(),explanation=$("#quiz-explanation").value.trim();
+  try{await api(`/api/courses/${CUR.id}/quiz/questions`,{json:{video_id:$("#quiz-video").value?Number($("#quiz-video").value):null,prompt,options,correct_index:Number($("#quiz-correct").value),explanation}});loadQuiz()}
+  catch(e){$("#quiz-msg").textContent=e.message}}
+let QUIZ_AUTOFILL_TIMER=null;function startQuizAutofillPoll(){if(QUIZ_AUTOFILL_TIMER)return;QUIZ_AUTOFILL_TIMER=setInterval(async()=>{if(!CUR){clearInterval(QUIZ_AUTOFILL_TIMER);QUIZ_AUTOFILL_TIMER=null;return}try{const b=await api(`/api/courses/${CUR.id}/quiz`),af=b.autofill||{},status=$("#quiz-autofill-status")||$("#quiz-bank-status"),count=$("#quiz-count"),start=$("#quiz-start");if(status)status.textContent=af.status==="ready"||b.count>=40?"課程題庫已準備好 40 題。":af.status==="partial"||af.status==="failed"?af.error||`題庫目前 ${b.count}/40，請重試補滿。`:`系統正在依課程主題自動補題（目前 ${b.count}/40）…`;if(count)count.textContent=`目前題庫 ${b.count}/40 題（每次抽 5 題）。`;if(start){start.disabled=b.count<5;start.textContent=b.count<5?"題庫準備中":"開始測驗"}if(af.status==="ready"||b.count>=40||["partial","failed"].includes(af.status)){clearInterval(QUIZ_AUTOFILL_TIMER);QUIZ_AUTOFILL_TIMER=null;if(ME?.role==="teacher")await loadQuiz()}}catch{clearInterval(QUIZ_AUTOFILL_TIMER);QUIZ_AUTOFILL_TIMER=null}},4000)}
+async function startQuizAutofill(){const videoId=Number($("#quiz-video").value),status=$("#quiz-autofill-status");if(!videoId){status.textContent="請選擇一支已完成字幕索引的影片。";return}const button=$("#quiz-autofill");if(button)button.disabled=true;status.textContent="正在排入課程題庫補滿作業…";try{await api(`/api/courses/${CUR.id}/quiz/autofill`,{method:"POST",json:{video_id:videoId}});status.textContent="Gemini 正在依課程主題自動補題，請稍候…";startQuizAutofillPoll()}catch(e){status.textContent=e.message;if(button)button.disabled=false}}
+async function deleteQuizQuestion(id){if(!confirm("刪除這道題目？已經開始的作答不會更改。"))return;try{await api(`/api/quiz/questions/${id}`,{method:"DELETE"});loadQuiz()}catch(e){alert(e.message)}}
+async function startQuizAttempt(){
+  try{const d=await api(`/api/courses/${CUR.id}/quiz/attempts`,{method:"POST"}),form=$("#quiz-form");window.QUIZ_ATTEMPT=d.attempt_id;
+    form.innerHTML=d.questions.map((q,n)=>`<div class="quiz-q"><b>${n+1}. ${esc(q.prompt)}</b>${q.video_id?`<p class="mute">來源影片：${esc(q.video_title||"影片")} <button type="button" class="ghost" onclick="playQuizVideo(${q.video_id})">播放來源</button></p>`:""}${q.options.map((o,i)=>`<label class="quiz-option"><input type="radio" name="quiz-${q.id}" value="${i}"><span>${String.fromCharCode(65+i)}. ${esc(o)}</span></label>`).join("")}</div>`).join("")+`<button id="quiz-submit">交卷</button>`;
+    $("#quiz-results").innerHTML="";$("#quiz-start").hidden=true;$("#quiz-submit").onclick=submitQuizAttempt;
+  }catch(e){$("#quiz-results").innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+async function submitQuizAttempt(){
+  const answers={};document.querySelectorAll("#quiz-form input[type=radio]:checked").forEach(x=>{const id=x.name.replace("quiz-","");answers[id]=Number(x.value)});
+  try{const d=await api(`/api/quiz/attempts/${window.QUIZ_ATTEMPT}/submit`,{json:{answers}});$("#quiz-form").innerHTML="";$("#quiz-results").innerHTML=`<h3>作答結果：${d.score} / ${d.total} 題答對</h3>${d.solutions.map((q,i)=>`<div class="quiz-result"><b>${i+1}. ${esc(q.prompt)}</b>${q.video_id?`<p class="mute">來源影片：${esc(q.video_title||"影片")} <button class="ghost" onclick="playQuizVideo(${q.video_id})">播放來源</button></p>`:""}<p>你的答案：${q.selected===undefined?"未作答":`${String.fromCharCode(65+q.selected)}. ${esc(q.options[q.selected])}`}；正確答案：${String.fromCharCode(65+q.correct_index)}. ${esc(q.options[q.correct_index])}</p><p>${esc(q.explanation)}</p></div>`).join("")}<button id="quiz-again" style="margin-top:14px">重新抽 5 題</button>`;$("#quiz-again").onclick=startQuizAttempt;$("#quiz-start").hidden=false;$("#quiz-start").textContent="重新作答（新題目）"}
+  catch(e){$("#quiz-results").innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
+function playQuizVideo(id){const v=QUIZ_VIDEOS.find(x=>x.id===id);if(v)play({video_id:v.id,youtube_id:v.youtube_id,has_file:v.has_file,start:0,text:""})}
+function playCourseVideo(id,start){const v=QUIZ_VIDEOS.find(x=>x.id===id);if(v)play({video_id:v.id,youtube_id:v.youtube_id,has_file:v.has_file,start,text:""})}
+window.addEventListener("hashchange",()=>{if(!T)authView(false)});
+boot();
+</script></body></html>
+
