@@ -71,6 +71,7 @@ async function api(path,opt={}){
   if(!r.ok){if(r.status===401&&T&&!path.includes("login")){logout()}throw new Error(typeof d.detail==="string"?d.detail:"發生錯誤")}
   return d}
 let VIDEO_STATUS_TIMER=null;function stopChatPoller(){if(CHAT_POLL_TIMER){clearInterval(CHAT_POLL_TIMER);CHAT_POLL_TIMER=null}if(VIDEO_STATUS_TIMER){clearInterval(VIDEO_STATUS_TIMER);VIDEO_STATUS_TIMER=null}}
+function setAppRoute(url){const current=location.pathname+location.search+location.hash;if(current!==url)history.pushState({focusflow:true},"",url);else if(!history.state?.focusflow)history.replaceState({focusflow:true},"",url)}
 function logout(){stopChatPoller();localStorage.removeItem("t");T=null;ME=null;boot()}
 async function boot(){
   if(!T){history.replaceState(null,"",location.pathname);return authView(false)}
@@ -85,6 +86,10 @@ async function boot(){
   if(route){
     try{const cs=await api("/api/courses"),c=cs.find(x=>x.id===Number(route[1]));if(c){nav();return courseView(c)}}catch{}
   }
+  if(location.hash==="#notifications"){nav();return notifView()}
+  if(location.hash==="#profile"){nav();return profileView()}
+  if(location.hash==="#line"){nav();return lineView()}
+  if(location.hash==="#report"){nav();return reportView()}
   history.replaceState(null,"",location.pathname);
   nav();coursesView()}
 async function nav(){
@@ -131,14 +136,14 @@ function dashHtml(d){
     <details open><summary>最常被引用的影片（依有來源紀錄的回答）</summary><div class="box">${o.popular_videos.length?o.popular_videos.map(v=>`<div class="vid"><span>${esc(v.title)}</span><span class="mute">${v.citations} 次引用</span></div>`).join(""):'<p class="mute">目前沒有可統計的引用資料。</p>'}</div></details>
     <details open><summary>課程狀況（近 7 天）</summary><div class="box"><table><tr><th>課程</th><th>學生</th><th>提問</th><th>被拒答</th><th>測驗題庫</th><th>處理失敗影片</th></tr>${d.courses.map(c=>`<tr><td>${esc(c.title)}</td><td>${c.students}</td><td>${c.q7}</td><td>${c.refused7}</td><td>${c.quiz_count}/40</td><td>${c.failed}</td></tr>`).join("")||"<tr><td>尚無課程</td></tr>"}</table></div></details>`}
 async function coursesView(){
-  const view=++VIEW;CUR=null;history.replaceState(null,"","/");const [cs,dash]=await Promise.all([api("/api/courses"),api("/api/dashboard")]);if(view!==VIEW)return;nav();
+  const view=++VIEW;CUR=null;setAppRoute("/");const [cs,dash]=await Promise.all([api("/api/courses"),api("/api/dashboard")]);if(view!==VIEW)return;nav();
   app.innerHTML=`<h1>${ME.role==="student"?"選一門課開始提問":"課程"}</h1>${dashHtml(dash)}<div class="courses">${cs.map(c=>`<button class="course ${c.status!=="published"?"dim":""}" data-id="${c.id}"><span class="tag">${c.lang==="ja"?"日文":"英文"}</span> ${ME.role!=="student"?`<span class="tag">${CS[c.status]}</span>`:""}<b>${esc(c.title)}</b><span class="mute">${esc(c.descr)}・${c.videos} 支影片可問${ME.role!=="student"?`・${c.students} 位學生`:`・已看完 ${(dash.courses.find(x=>x.id==c.id)||{}).done||0}/${c.videos}`}</span></button>`).join("")||`<p class="mute">${ME.role==="student"?"你還沒有被加入任何課程，請聯絡老師。":"還沒有課程。"}</p>`}</div>
   ${ME.role==="teacher"?`<div class="box" style="margin-top:24px"><h2>新增課程</h2><label>課程名稱</label><input id="ct"><label>語言</label><select id="cl"><option value="en">英文</option><option value="ja">日文</option></select>
   <label>簡介</label><input id="cd"><p class="msg" id="m"></p><button id="mk">建立課程（草稿）</button></div>`:""}`;
   app.querySelectorAll(".course").forEach(b=>b.onclick=()=>courseView(cs.find(c=>c.id==b.dataset.id)));
   if($("#mk"))$("#mk").onclick=async()=>{try{await api("/api/courses",{json:{title:$("#ct").value,lang:$("#cl").value,descr:$("#cd").value}});coursesView()}catch(x){$("#m").textContent=x.message}}}
 async function courseView(c){
-  stopYTTracker();stopChatPoller();LAST_REPLY_COUNT=0;const view=++VIEW;CUR=c;CONV="";history.replaceState(null,"","/#c"+c.id);const mgr=ME.role!=="student";
+  stopYTTracker();stopChatPoller();LAST_REPLY_COUNT=0;const view=++VIEW;CUR=c;CONV="";setAppRoute("/#c"+c.id);const mgr=ME.role!=="student";
   const [vs,conversations]=await Promise.all([api(`/api/courses/${c.id}/videos`),api(`/api/courses/${c.id}/conversations`)]);
   if(view!==VIEW)return;
   const conversationPanel=mgr?`<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><b>學生對話收件匣</b><button class="ghost" id="inbox-refresh">重新整理</button></div><p class="mute">查看本課程學生和 AI 的對話，並以老師身分直接回覆。</p><select id="teacher-conv"><option value="">選擇學生對話</option></select><div class="chat" id="teacher-chat" aria-live="polite"></div><div class="row chat-input"><textarea id="teacher-reply" maxlength="1000" rows="2" placeholder="以老師身分回覆（最多 1000 字）"></textarea><button id="teacher-send" disabled>回覆</button></div><p class="msg" id="teacher-msg"></p></div>`:
@@ -256,6 +261,7 @@ async function revoke(id){await api(`/api/courses/${CUR.id}/revoke/${id}`,{metho
 async function saveCourse(){try{await api(`/api/courses/${CUR.id}`,{method:"PATCH",json:{title:$("#st").value,descr:$("#sd").value,status:$("#ss").value}});$("#cm").className="msg ok";$("#cm").textContent="已儲存";CUR={...CUR,title:$("#st").value,descr:$("#sd").value,status:$("#ss").value}}catch(x){$("#cm").textContent=x.message}}
 async function delCourse(){if(confirm("確定刪除整門課程？影片、片段、修課名單與提問紀錄都會移除，無法復原。")){await api(`/api/courses/${CUR.id}`,{method:"DELETE"});coursesView()}}
 async function notifView(){
+  setAppRoute("/#notifications");
   const view=++VIEW;
   const d=await api("/api/notifications");
   if(view!==VIEW)return;
@@ -263,6 +269,7 @@ async function notifView(){
   $("#ra").onclick=async()=>{await api("/api/notifications/read",{method:"POST"});nav();notifView()}}
 async function readOne(id){await api(`/api/notifications/read?id=${id}`,{method:"POST"});nav();notifView()}
 async function lineView(){
+  setAppRoute("/#line");
   const view=++VIEW;
   const s=await api("/api/line/status");
   if(view!==VIEW)return;
@@ -286,6 +293,7 @@ async function createLineBindingCode(openLine){
   finally{button.disabled=false}
 }
 function profileView(){
+  setAppRoute("/#profile");
   VIEW++;
   app.innerHTML=`<div class="box" style="max-width:480px;margin:20px auto"><h2>個人資料</h2><label>頭像（JPEG、PNG、WebP，1 MiB 內，僅本人看得到）</label>${ME.avatar?`<img class="av" style="width:56px;height:56px" alt="" src="/api/me/avatar?t=${encodeURIComponent(T)}&v=${Date.now()}">`:""}
   <input id="pa" type="file" accept="image/jpeg,image/png,image/webp"><div class="row" style="margin-top:6px"><button class="ghost" onclick="avUpload()">上傳頭像</button>${ME.avatar?'<button class="ghost" onclick="avDel()">移除頭像</button>':""}</div><p class="msg" id="am"></p><label>姓名</label><input id="pn" value="${esc(ME.name)}"><label>Email</label><input id="pe" value="${esc(ME.email)}">
@@ -296,6 +304,7 @@ async function avUpload(){const f=$("#pa").files[0];if(!f)return;const fd=new Fo
   try{await api("/api/me/avatar",{method:"POST",body:fd});ME=await api("/api/me");nav();profileView()}catch(x){$("#am").textContent=x.message}}
 async function avDel(){await api("/api/me/avatar",{method:"DELETE"});ME=await api("/api/me");nav();profileView()}
 function reportView(){
+  setAppRoute("/#report");
   VIEW++;
   app.innerHTML=`<div class="box" style="max-width:480px;margin:20px auto"><h2>回報問題</h2><label>類別</label><select id="rc"><option>影片播放</option><option>問答結果</option><option>帳號登入</option><option>其他</option></select>
   <label>影響程度</label><select id="rs"><option>低</option><option selected>中</option><option>高</option></select><label>描述</label><textarea id="rd"></textarea>
@@ -318,7 +327,7 @@ async function mountDlg(id){
   const n=prompt("要掛載到哪一門課？輸入編號：\n"+opts.map((c,i)=>`${i+1}. ${c.title}`).join("\n")),c=opts[parseInt(n)-1];if(!c)return;
   try{await api(`/api/videos/${id}/mount`,{json:{course_id:c.id}});alert("已掛載到「"+c.title+"」，兩門課共用同一份逐字稿")}catch(x){alert(x.message)}}
 async function adminView(){
-  history.replaceState(null,"","/admin");
+  setAppRoute("/admin");
   const view=++VIEW;nav();app.innerHTML='<div class="box">正在載入管理後台…</div>';
   let s,us,rp,adminCourses,adminVideos;try{[s,us,rp,adminCourses,adminVideos]=await Promise.all([api("/api/admin/stats"),api("/api/admin/users"),api("/api/admin/reports"),api("/api/admin/courses"),api("/api/admin/videos")])}
   catch(x){if(view===VIEW)app.innerHTML=`<div class="box"><h1>管理後台載入失敗</h1><p class="msg">${esc(x.message)}</p><button onclick="adminView()">重新載入</button></div>`;return}
@@ -378,7 +387,7 @@ async function submitQuizAttempt(){
   catch(e){$("#quiz-results").innerHTML=`<p class="msg">${esc(e.message)}</p>`}}
 function playQuizVideo(id){const v=QUIZ_VIDEOS.find(x=>x.id===id);if(v)play({video_id:v.id,youtube_id:v.youtube_id,has_file:v.has_file,start:0,text:""})}
 function playCourseVideo(id,start){const v=QUIZ_VIDEOS.find(x=>x.id===id);if(v)play({video_id:v.id,youtube_id:v.youtube_id,has_file:v.has_file,start,text:""})}
-window.addEventListener("hashchange",()=>{if(!T)authView(false)});
+window.addEventListener("popstate",()=>{if(T)boot();else authView(false)});
 boot();
 </script></body></html>
 
