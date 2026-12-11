@@ -34,11 +34,13 @@ DAILY_LIMIT = int(os.getenv("DAILY_LIMIT", "5"))
 MIN_SCORE = float(os.getenv("MIN_SCORE", "0.45" if GEMINI else "0.115"))  # 兩種模式的分數尺度不同
 FOLLOWUP = re.compile(r"^(那|所以|還有|另外|然後|接著|再|它|這個|這樣|為什麼|為何|舉|可以舉)|呢[？?]?$")
 DEMO = os.getenv("DEMO_MODE", "1") == "1"  # 一鍵示範登入；正式上線請設 DEMO_MODE=0
+PUBLIC_DEMO = os.getenv("PUBLIC_DEMO_MODE", "0") == "1"  # 公開展示時自動進入學生示範帳號
+PUBLIC_DEMO_EMAIL = "public-demo-student@demo.invalid"
 DEMO_ACCOUNTS = {"student": "student@demo.com", "teacher": "teacher@demo.com"}
 if not DEMO:
     if len(SECRET) < 32 or SECRET == b"dev-secret":
         raise RuntimeError("正式模式需設定至少 32 字元的 SECRET_KEY")
-    if len(TEACHER_CODE) < 12 or TEACHER_CODE == "teacher2026":
+    if not PUBLIC_DEMO and (len(TEACHER_CODE) < 12 or TEACHER_CODE == "teacher2026"):
         raise RuntimeError("正式模式需設定至少 12 字元的 TEACHER_CODE")
 CLUSTER = float(os.getenv("CLUSTER_SCORE", "0.8" if GEMINI else "0.6"))  # 相似問題合併門檻
 SHORT_EXT = {".mp4", ".webm", ".mov", ".m4v"}
@@ -203,6 +205,7 @@ class QuizSubmit(BaseModel): answers: dict[str, int]
 @app.post("/api/register")
 def register(r: Reg):
     if len(r.password) < 8: raise HTTPException(400, "密碼至少 8 個字元")
+    if r.teacher_code and PUBLIC_DEMO: raise HTTPException(400, "公開展示模式不開放教師註冊")
     if r.teacher_code and r.teacher_code != TEACHER_CODE: raise HTTPException(400, "老師註冊碼錯誤")
     role = "teacher" if r.teacher_code else "student"
     try:
@@ -235,6 +238,17 @@ def demo_login(role: str):
     if not u: raise HTTPException(404, "找不到示範帳號，請先執行 python seed.py")
     log_event(u["id"], "login")
     return {"token": make_token(u["id"]), "name": u["name"], "role": u["role"]}
+
+@app.post("/api/public-demo-session")
+def public_demo_session():
+    """公開展示只核發學生示範身分，不提供教師管理權限。"""
+    if not PUBLIC_DEMO: raise HTTPException(404, "未開放")
+    with db() as c:
+        u = c.execute("SELECT * FROM users WHERE email=? AND role='student' AND active=1", (PUBLIC_DEMO_EMAIL,)).fetchone()
+        if not u: raise HTTPException(503, "公開示範帳號尚未初始化")
+        c.execute("INSERT OR IGNORE INTO enrollments(course_id,user_id,status) SELECT id,?,'active' FROM courses WHERE status='published'", (u["id"],))
+    log_event(u["id"], "login")
+    return {"token": make_token(u["id"]), "name": u["name"], "role": "student"}
 
 @app.get("/api/me")
 def me(u=Depends(current_user)): return {"name": u["name"], "email": u["email"], "role": u["role"], "avatar": bool(u["avatar"])}
@@ -1926,7 +1940,7 @@ def edit_report(rid: int, r: ReportEdit, u=Depends(management_only)):
     return {"ok": True}
 
 @app.get("/health")
-def health(): return {"ok": True, "mode": "gemini" if GEMINI else "offline", "demo": DEMO}
+def health(): return {"ok": True, "mode": "gemini" if GEMINI else "offline", "demo": DEMO, "public_demo": PUBLIC_DEMO}
 @app.get("/admin", include_in_schema=False)
 def admin_entry():
     return FileResponse(BASE / "static" / "index.html")

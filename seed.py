@@ -1,6 +1,7 @@
 """建立六門範例課程；正式環境帳密必須由環境變數提供。"""
 import json
 import os
+import secrets
 from pathlib import Path
 
 from main import db, hash_pw, init_db, parse_subs, chunk, local_embed
@@ -28,10 +29,18 @@ LESSONS = [
 def account_credentials():
     """Local demo may use familiar sample accounts; production never may."""
     demo_mode = os.getenv("DEMO_MODE", "1") == "1"
+    public_demo = os.getenv("PUBLIC_DEMO_MODE", "0") == "1"
     teacher_email = os.getenv("SEED_TEACHER_EMAIL", "").strip()
     teacher_password = os.getenv("SEED_TEACHER_PASSWORD", "")
     student_email = os.getenv("SEED_STUDENT_EMAIL", "").strip()
     student_password = os.getenv("SEED_STUDENT_PASSWORD", "")
+    if public_demo:
+        teacher_email = teacher_email or "demo-course-owner@demo.invalid"
+        teacher_password = teacher_password or secrets.token_urlsafe(48)
+        if student_email and student_email.casefold() != "public-demo-student@demo.invalid":
+            raise RuntimeError("公開 Demo 的學生帳號固定使用 public-demo-student@demo.invalid。")
+        student_email = "public-demo-student@demo.invalid"
+        student_password = student_password or secrets.token_urlsafe(48)
     if demo_mode:
         teacher_email = teacher_email or "teacher@demo.com"
         teacher_password = teacher_password or "demo12345"

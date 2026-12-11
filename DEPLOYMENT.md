@@ -8,6 +8,10 @@
 
 本專案可從 GitHub 的 `main` 分支部署 Dockerfile。免費方案資源有限，閒置時服務可能休眠；使用量超過免費額度時服務會停止。請在 Railway 選 **Free**，不要升級付費方案。SQLite 與上傳檔必須使用 Railway Volume，掛載位置設為 `/app/data`，並在服務變數設 `DATA_DIR=/app/data`、`DEMO_MODE=0`。Railway volume 以 root 執行容器，需設定 `RAILWAY_RUN_UID=0`，否則非 root 容器可能無法寫入資料庫。
 
+### 公開免登入 Demo（學生端）
+
+若要讓參觀者打開網站就進入學生課程頁，設定 `PUBLIC_DEMO_MODE=1` 並保持 `DEMO_MODE=0`，另設定 `SECRET_KEY`。首次建立六門範例課程時設定 `SEED_SAMPLE_COURSES=1`；Seeder 會自動建立不能用一般密碼登入的示範教師與共用學生，無需提供 `SEED_TEACHER_*`、`SEED_STUDENT_*` 或 `TEACHER_CODE`。成功初始化後將 `SEED_SAMPLE_COURSES` 改為 `0`。所有訪客共用一個學生示範帳號，問答紀錄與觀看進度會共用；教師管理功能不會透過免登入入口開放。公開 Gemini 問答會消耗設定的 API 額度，訪客也會共用提問額度；公開前請確認額度與提問限制。
+
 服務變數至少設定：
 
 | 變數 | 值 |

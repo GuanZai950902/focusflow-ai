@@ -45,7 +45,7 @@ video,iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-ra
 <main id="app"></main>
 <script>
 const $=s=>document.querySelector(s), app=$("#app");
-let T=localStorage.getItem("t"), ME=null, CUR=null, CONV="", VIEW=0, YTPlayerInstance=null, YTWatchTimer=null, CHAT_POLL_TIMER=null, LAST_REPLY_COUNT=0;
+let T=localStorage.getItem("t"), ME=null, CUR=null, CONV="", VIEW=0, YTPlayerInstance=null, YTWatchTimer=null, CHAT_POLL_TIMER=null, LAST_REPLY_COUNT=0, PUBLIC_DEMO=false;
 const YTCompletedVideos=new Set();
 const fmt=s=>{s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -74,6 +74,8 @@ let VIDEO_STATUS_TIMER=null;function stopChatPoller(){if(CHAT_POLL_TIMER){clearI
 function setAppRoute(url){const current=location.pathname+location.search+location.hash;if(current!==url)history.pushState({focusflow:true},"",url);else if(!history.state?.focusflow)history.replaceState({focusflow:true},"",url)}
 function logout(){stopChatPoller();localStorage.removeItem("t");T=null;ME=null;boot()}
 async function boot(){
+  const health=await fetch("/health").then(r=>r.json()).catch(()=>({}));PUBLIC_DEMO=!!health.public_demo;
+  if(!T&&PUBLIC_DEMO){try{const r=await fetch("/api/public-demo-session",{method:"POST"}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"公開示範暫時無法使用");T=d.token;localStorage.setItem("t",T)}catch(e){$("#who").innerHTML="";app.innerHTML="";const box=document.createElement("div");box.className="box";box.textContent="示範暫時無法使用："+e.message;app.append(box);return}}
   if(!T){history.replaceState(null,"",location.pathname);return authView(false)}
   try{ME=await api("/api/me")}catch{history.replaceState(null,"",location.pathname);return authView(false)}
   const adminRoute=location.pathname==="/admin"||location.hash==="#admin";
@@ -98,10 +100,9 @@ async function nav(){
   ${ME.role==="teacher"?'<button class="ghost" onclick="adminView()">管理後台</button>':""}
   <button class="ghost" onclick="coursesView()">${ME.role==="teacher"?"全部課程":"課程"}</button>
   <button class="ghost" onclick="notifView()">通知${n?`<span class="badge">${n}</span>`:""}</button>
-  <button class="ghost" onclick="profileView()">個人資料</button>
+  ${PUBLIC_DEMO?"":'<button class="ghost" onclick="profileView()">個人資料</button>'}
   ${ME.role==="student"?'<button class="ghost" onclick="lineView()">LINE 提問</button>':""}
-  <button class="ghost" onclick="reportView()">回報問題</button>
-  <button class="ghost" onclick="logout()">登出</button>`}
+  ${PUBLIC_DEMO?"":'<button class="ghost" onclick="reportView()">回報問題</button><button class="ghost" onclick="logout()">登出</button>'}`}
 async function authView(reg){
   VIEW++;
   $("#who").innerHTML="";
