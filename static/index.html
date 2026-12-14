@@ -45,7 +45,7 @@ video,iframe{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-ra
 <main id="app"></main>
 <script>
 const $=s=>document.querySelector(s), app=$("#app");
-let T=localStorage.getItem("t"), ME=null, CUR=null, CONV="", VIEW=0, YTPlayerInstance=null, YTWatchTimer=null, CHAT_POLL_TIMER=null, LAST_REPLY_COUNT=0, PUBLIC_DEMO=false;
+let T=localStorage.getItem("t"), ME=null, CUR=null, CONV="", VIEW=0, YTPlayerInstance=null, YTWatchTimer=null, CHAT_POLL_TIMER=null, LAST_REPLY_COUNT=0, PUBLIC_DEMO=false, REGISTRATION_ENABLED=true;
 const YTCompletedVideos=new Set();
 const fmt=s=>{s=Math.floor(s);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -74,7 +74,7 @@ let VIDEO_STATUS_TIMER=null;function stopChatPoller(){if(CHAT_POLL_TIMER){clearI
 function setAppRoute(url){const current=location.pathname+location.search+location.hash;if(current!==url)history.pushState({focusflow:true},"",url);else if(!history.state?.focusflow)history.replaceState({focusflow:true},"",url)}
 function logout(){stopChatPoller();localStorage.removeItem("t");T=null;ME=null;boot()}
 async function boot(){
-  const health=await fetch("/health").then(r=>r.json()).catch(()=>({}));PUBLIC_DEMO=!!health.public_demo;
+  const health=await fetch("/health").then(r=>r.json()).catch(()=>({}));PUBLIC_DEMO=!!health.public_demo;REGISTRATION_ENABLED=health.registration_enabled!==false;
   if(!T&&PUBLIC_DEMO){try{const r=await fetch("/api/public-demo-session",{method:"POST"}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"公開示範暫時無法使用");T=d.token;localStorage.setItem("t",T)}catch(e){$("#who").innerHTML="";app.innerHTML="";const box=document.createElement("div");box.className="box";box.textContent="示範暫時無法使用："+e.message;app.append(box);return}}
   if(!T){history.replaceState(null,"",location.pathname);return authView(false)}
   try{ME=await api("/api/me")}catch{history.replaceState(null,"",location.pathname);return authView(false)}
@@ -106,12 +106,12 @@ async function nav(){
 async function authView(reg){
   VIEW++;
   $("#who").innerHTML="";
-  const demo=(await fetch("/health").then(r=>r.json()).catch(()=>({}))).demo;
+  const health=await fetch("/health").then(r=>r.json()).catch(()=>({}));const demo=health.demo;REGISTRATION_ENABLED=health.registration_enabled!==false;if(reg&&!REGISTRATION_ENABLED)return authView(false);
   app.innerHTML=`<div class="box" style="max-width:420px;margin:40px auto"><h2>${reg?"註冊":"登入"}</h2>
-  ${reg?'<label>姓名</label><input id="n">':""}${reg?'<label>Email</label><input id="e" name="email" type="email" autocomplete="email">':'<label>Email</label><input id="e" name="ff-login-email" type="email" autocomplete="off" readonly onfocus="this.value=&#39;&#39;;this.removeAttribute(&#39;readonly&#39;)">'}${reg?'<label>密碼（至少 8 字元）</label><input id="p" name="new-password" type="password" autocomplete="new-password">':'<label>密碼（至少 8 字元）</label><input id="p" name="ff-login-password" type="password" autocomplete="new-password" readonly onfocus="this.value=&#39;&#39;;this.removeAttribute(&#39;readonly&#39;)">'}
+  ${reg?'<label>姓名</label><input id="n">':""}${reg?'<label>Email</label><input id="e" name="email" type="email" autocomplete="email">':'<label>帳號或 Email</label><input id="e" name="ff-login-email" type="text" autocomplete="username">'}${reg?'<label>密碼（至少 8 字元）</label><input id="p" name="new-password" type="password" autocomplete="new-password">':'<label>密碼</label><input id="p" name="ff-login-password" type="password" autocomplete="current-password">'}
   ${reg?'<label>老師註冊碼（學生免填）</label><input id="c">':""}
   <p class="msg" id="m" role="alert"></p><div class="row"><button id="go">${reg?"註冊":"登入"}</button>
-  <button class="ghost" id="sw">${reg?"改為登入":"建立帳號"}</button>${reg?"":'<button class="ghost" id="fg">忘記密碼</button>'}</div>
+  ${REGISTRATION_ENABLED?`<button class="ghost" id="sw">${reg?"改為登入":"建立帳號"}</button>`:""}${reg?"":'<button class="ghost" id="fg">忘記密碼</button>'}</div>
   ${demo?`<div class="demo"><p class="mute" style="margin:14px 0 6px">示範帳號，一鍵登入</p><div class="row" style="flex-wrap:wrap">${["student","teacher"].map(r=>`<button class="ghost" data-demo="${r}">${{student:"學生",teacher:"老師"}[r]}</button>`).join("")}</div></div>`:""}</div>`;
   app.querySelectorAll("[data-demo]").forEach(b=>b.onclick=async()=>{try{const d=await api("/api/demo-login/"+b.dataset.demo,{method:"POST"});T=d.token;localStorage.setItem("t",T);boot()}catch(x){$("#m").textContent=x.message}});
   if($("#sw"))$("#sw").onclick=()=>authView(!reg);

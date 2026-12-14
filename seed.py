@@ -27,7 +27,7 @@ LESSONS = [
 
 
 def account_credentials():
-    """Local demo may use familiar sample accounts; production never may."""
+    """Read the demo account identity from environment; local demo has safe defaults."""
     demo_mode = os.getenv("DEMO_MODE", "1") == "1"
     public_demo = os.getenv("PUBLIC_DEMO_MODE", "0") == "1"
     teacher_email = os.getenv("SEED_TEACHER_EMAIL", "").strip()
@@ -43,9 +43,9 @@ def account_credentials():
         student_password = student_password or secrets.token_urlsafe(48)
     if demo_mode:
         teacher_email = teacher_email or "teacher@demo.com"
-        teacher_password = teacher_password or "demo12345"
+        teacher_password = teacher_password or "demo1234"
         student_email = student_email or "student@demo.com"
-        student_password = student_password or "demo12345"
+        student_password = student_password or "demo1234"
 
     if not teacher_email or not teacher_password:
         raise RuntimeError("範例課程需要老師帳號；請設定 SEED_TEACHER_EMAIL 與 SEED_TEACHER_PASSWORD。")
@@ -54,7 +54,7 @@ def account_credentials():
     if student_email and student_email.casefold() == teacher_email.casefold():
         raise RuntimeError("範例教師與學生必須使用不同的 Email。")
     if not demo_mode and (teacher_password == "demo12345" or student_password == "demo12345"):
-        raise RuntimeError("正式環境不可使用公開的示範密碼 demo12345。")
+        raise RuntimeError("正式環境不可使用舊的預設示範密碼 demo12345。")
     return teacher_email, teacher_password, student_email, student_password
 
 
@@ -62,8 +62,43 @@ init_db()
 with db() as c:
     needs_seed = not c.execute("SELECT 1 FROM courses LIMIT 1").fetchone()
 
+teacher_email, teacher_password, student_email, student_password = account_credentials()
+
+def ensure_account(email, password, role, name, legacy_email):
+    if not email:
+        return None
+    with db() as c:
+        user = c.execute("SELECT id,role FROM users WHERE email=?", (email,)).fetchone()
+        if user and user["role"] != role:
+            raise RuntimeError(f"{email} 已存在但角色不是 {role}，請確認示範帳號設定。")
+        if not user and legacy_email:
+            user = c.execute("SELECT id,role FROM users WHERE email=?", (legacy_email,)).fetchone()
+            if user and user["role"] != role:
+                raise RuntimeError(f"{legacy_email} 角色不正確，無法遷移示範帳號。")
+        if user:
+            c.execute("UPDATE users SET name=?,email=?,pw=?,active=1 WHERE id=?",
+                      (name, email, hash_pw(password), user["id"]))
+            return user["id"]
+        return c.execute(
+            "INSERT INTO users(name,email,pw,role,active) VALUES(?,?,?,?,1)",
+            (name, email, hash_pw(password), role),
+        ).lastrowid
+
+teacher_id = ensure_account(
+    teacher_email, teacher_password, "teacher", "範例教師",
+    None if os.getenv("PUBLIC_DEMO_MODE", "0") == "1" else "demo-course-owner@demo.invalid",
+)
+student_id = ensure_account(
+    student_email, student_password, "student", "範例學生",
+    None if os.getenv("PUBLIC_DEMO_MODE", "0") == "1" else "public-demo-student@demo.invalid",
+)
+
+if student_id:
+    with db() as c:
+        c.execute("""INSERT OR IGNORE INTO enrollments(course_id,user_id,status)
+                      SELECT id,?,'active' FROM courses WHERE status='published'""", (student_id,))
+
 if needs_seed:
-    teacher_email, teacher_password, student_email, student_password = account_credentials()
     captions = {}
     for filename, title, _lang, _descr in LESSONS:
         path = SAMPLE_DATA / filename
@@ -72,30 +107,6 @@ if needs_seed:
         captions[filename] = path.read_text(encoding="utf-8-sig")
 
     with db() as c:
-        teacher = c.execute("SELECT id,role FROM users WHERE email=?", (teacher_email,)).fetchone()
-        if teacher:
-            if teacher["role"] != "teacher":
-                raise RuntimeError("SEED_TEACHER_EMAIL 已存在但不是老師帳號，請改用新的 Email。")
-            teacher_id = teacher[0]
-        else:
-            teacher_id = c.execute(
-                "INSERT INTO users(name,email,pw,role) VALUES(?,?,?,'teacher')",
-                ("範例教師", teacher_email, hash_pw(teacher_password)),
-            ).lastrowid
-
-        student_id = None
-        if student_email:
-            student = c.execute("SELECT id,role FROM users WHERE email=?", (student_email,)).fetchone()
-            if student:
-                if student["role"] != "student":
-                    raise RuntimeError("SEED_STUDENT_EMAIL 已存在但不是學生帳號，請改用新的 Email。")
-                student_id = student[0]
-            else:
-                student_id = c.execute(
-                    "INSERT INTO users(name,email,pw,role) VALUES(?,?,?,'student')",
-                    ("範例學生", student_email, hash_pw(student_password)),
-                ).lastrowid
-
         for filename, title, lang, descr in LESSONS:
             subs = captions[filename]
             cues = parse_subs(subs)
@@ -126,4 +137,4 @@ if needs_seed:
     populate_manual_quiz_bank()
     print("完成六門範例課程與題庫。")
 else:
-    print("資料庫已有課程，略過範例初始化。")
+    print("資料庫已有課程；已同步示範帳號，略過課程初始化。")

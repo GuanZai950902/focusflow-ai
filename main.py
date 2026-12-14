@@ -35,12 +35,13 @@ MIN_SCORE = float(os.getenv("MIN_SCORE", "0.45" if GEMINI else "0.115"))  # 兩�
 FOLLOWUP = re.compile(r"^(那|所以|還有|另外|然後|接著|再|它|這個|這樣|為什麼|為何|舉|可以舉)|呢[？?]?$")
 DEMO = os.getenv("DEMO_MODE", "1") == "1"  # 一鍵示範登入；正式上線請設 DEMO_MODE=0
 PUBLIC_DEMO = os.getenv("PUBLIC_DEMO_MODE", "0") == "1"  # 公開展示時自動進入學生示範帳號
+REGISTRATION_ENABLED = os.getenv("REGISTRATION_ENABLED", "1") == "1"
 PUBLIC_DEMO_EMAIL = "public-demo-student@demo.invalid"
 DEMO_ACCOUNTS = {"student": "student@demo.com", "teacher": "teacher@demo.com"}
 if not DEMO:
     if len(SECRET) < 32 or SECRET == b"dev-secret":
         raise RuntimeError("正式模式需設定至少 32 字元的 SECRET_KEY")
-    if not PUBLIC_DEMO and (len(TEACHER_CODE) < 12 or TEACHER_CODE == "teacher2026"):
+    if REGISTRATION_ENABLED and not PUBLIC_DEMO and (len(TEACHER_CODE) < 12 or TEACHER_CODE == "teacher2026"):
         raise RuntimeError("正式模式需設定至少 12 字元的 TEACHER_CODE")
 CLUSTER = float(os.getenv("CLUSTER_SCORE", "0.8" if GEMINI else "0.6"))  # 相似問題合併門檻
 SHORT_EXT = {".mp4", ".webm", ".mov", ".m4v"}
@@ -204,6 +205,7 @@ class QuizSubmit(BaseModel): answers: dict[str, int]
 
 @app.post("/api/register")
 def register(r: Reg):
+    if not REGISTRATION_ENABLED: raise HTTPException(404, "目前未開放自行註冊")
     if len(r.password) < 8: raise HTTPException(400, "密碼至少 8 個字元")
     if r.teacher_code and PUBLIC_DEMO: raise HTTPException(400, "公開展示模式不開放教師註冊")
     if r.teacher_code and r.teacher_code != TEACHER_CODE: raise HTTPException(400, "老師註冊碼錯誤")
@@ -215,7 +217,8 @@ def register(r: Reg):
 
 @app.post("/api/login")
 def login(r: Login):
-    email = r.email.lower().strip(); now = time.time()
+    login_id = r.email.lower().strip()
+    email = DEMO_ACCOUNTS.get(login_id, login_id); now = time.time()
     with db() as c:
         fails = [x[0] for x in c.execute("SELECT ts FROM login_fails WHERE email=? AND ts>? ORDER BY ts", (email, now - LOCK_SEC))]
         if len(fails) >= LOCK_FAILS:
@@ -1187,12 +1190,17 @@ def process_line_event(event):
         with db() as c: user = c.execute("SELECT * FROM users WHERE id=?", (bound["user_id"],)).fetchone()
         result = answer_question(course["id"], Ask(question=text, conversation=bound["conversation"]), dict(user))
         with db() as c: c.execute("UPDATE line_accounts SET conversation=? WHERE line_user_id=?", (result["conversation"], line_uid))
-        lines = [result["answer"]]
+        answer = re.sub(
+            r"(?m)^(\s*\[\d+\].*?)\s+\d{1,2}:\d{2}(?:\s*[–—-]\s*\d{1,2}:\d{2})?\s*$",
+            r"\1",
+            result["answer"],
+        )
+        lines = [answer]
         for i, hit in enumerate(result.get("sources", [])[:3], 1):
             if hit.get("demo_subtitle"):
                 lines.append(f"[{i}] {hit['title']}")
             else:
-                lines.append(f"[{i}] {hit['title']} {fmt_t(hit['start'])}–{fmt_t(hit['end'])}")
+                lines.append(f"[{i}] {hit['title']}")
         line_reply(token, "\n".join(lines))
     except HTTPException as ex:
         try: line_reply(token, f"{ex.detail}")
@@ -1940,7 +1948,7 @@ def edit_report(rid: int, r: ReportEdit, u=Depends(management_only)):
     return {"ok": True}
 
 @app.get("/health")
-def health(): return {"ok": True, "mode": "gemini" if GEMINI else "offline", "demo": DEMO, "public_demo": PUBLIC_DEMO}
+def health(): return {"ok": True, "mode": "gemini" if GEMINI else "offline", "demo": DEMO, "public_demo": PUBLIC_DEMO, "registration_enabled": REGISTRATION_ENABLED}
 @app.get("/admin", include_in_schema=False)
 def admin_entry():
     return FileResponse(BASE / "static" / "index.html")
