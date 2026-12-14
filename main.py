@@ -1190,18 +1190,14 @@ def process_line_event(event):
         with db() as c: user = c.execute("SELECT * FROM users WHERE id=?", (bound["user_id"],)).fetchone()
         result = answer_question(course["id"], Ask(question=text, conversation=bound["conversation"]), dict(user))
         with db() as c: c.execute("UPDATE line_accounts SET conversation=? WHERE line_user_id=?", (result["conversation"], line_uid))
-        answer = re.sub(
-            r"(?m)^(\s*\[\d+\].*?)\s+\d{1,2}:\d{2}(?:\s*[–—-]\s*\d{1,2}:\d{2})?\s*$",
-            r"\1",
-            result["answer"],
-        )
-        lines = [answer]
-        for i, hit in enumerate(result.get("sources", [])[:3], 1):
-            if hit.get("demo_subtitle"):
-                lines.append(f"[{i}] {hit['title']}")
-            else:
-                lines.append(f"[{i}] {hit['title']}")
-        line_reply(token, "\n".join(lines))
+        answer_lines = result["answer"].splitlines()
+        # LINE answers stay focused on the explanation: omit trailing source/video
+        # recommendations and their timestamp references, while retaining inline citations.
+        while answer_lines and re.match(r"^\s*\[\d+\]\s+\S", answer_lines[-1]):
+            answer_lines.pop()
+        answer = "\n".join(answer_lines).rstrip()
+        answer = re.sub(r"(?im)^\s*(?:推薦影片|推薦影片來源|影片來源|來源影片)\s*[:：].*$", "", answer).rstrip()
+        line_reply(token, answer)
     except HTTPException as ex:
         try: line_reply(token, f"{ex.detail}")
         except Exception: pass
