@@ -1145,7 +1145,7 @@ def process_line_event(event):
     if event.get("type") == "postback": text = event.get("postback", {}).get("data", "")
     try:
         with db() as c: bound = c.execute("SELECT la.*,u.active,u.role FROM line_accounts la JOIN users u ON u.id=la.user_id WHERE la.line_user_id=?", (line_uid,)).fetchone()
-        if not bound:
+        if re.fullmatch(r"[0-9A-F]{8}", text.upper()):
             code_hash_value = hmac.new(SECRET, text.upper().encode(), "sha256").hexdigest()
             with db() as c: row = c.execute("SELECT user_id FROM line_bind_codes WHERE code_hash=? AND exp>?", (code_hash_value, time.time())).fetchone()
             if row:
@@ -1155,7 +1155,13 @@ def process_line_event(event):
                     c.execute("INSERT INTO line_accounts(line_user_id,user_id,current_course_id,conversation,bound_at) VALUES(?,?,0,'',?) ON CONFLICT(line_user_id) DO UPDATE SET user_id=excluded.user_id,current_course_id=0,conversation='',bound_at=excluded.bound_at", (line_uid, row["user_id"], time.time()))
                 log_event(row["user_id"], "line_bind")
                 line_reply(token, "帳號綁定成功。輸入「切換課程」選擇課程後，就可以提問。")
-            else: line_reply(token, "請先在 LangFlow 網站的「LINE 提問」頁產生綁定碼，再把 8 字元綁定碼傳給我。")
+            elif bound:
+                line_reply(token, "這組綁定碼已使用或已過期；目前 LINE 帳號仍維持原綁定。若要重新綁定，請在網站產生新的綁定碼。")
+            else:
+                line_reply(token, "綁定碼無效或已過期。請在網站重新產生綁定碼，再直接傳送新的 8 碼代碼。")
+            return
+        if not bound:
+            line_reply(token, "請先在 LangFlow 網站的「LINE 提問」頁產生綁定碼，再直接傳送 8 碼代碼；不需要先傳其他訊息。")
             return
         if not bound["active"] or bound["role"] != "student":
             line_reply(token, "此帳號目前無法使用課程問答，請聯絡老師。"); return
@@ -1193,8 +1199,10 @@ def process_line_event(event):
         answer_lines = result["answer"].splitlines()
         # LINE answers stay focused on the explanation: omit trailing source/video
         # recommendations and their timestamp references, while retaining inline citations.
-        while answer_lines and re.match(r"^\s*\[\d+\]\s+\S", answer_lines[-1]):
-            answer_lines.pop()
+        while answer_lines:
+            while answer_lines and not answer_lines[-1].strip(): answer_lines.pop()
+            if answer_lines and re.match(r"^\s*\[\d+\]\s+\S", answer_lines[-1]): answer_lines.pop()
+            else: break
         answer = "\n".join(answer_lines).rstrip()
         answer = re.sub(r"(?im)^\s*(?:推薦影片|推薦影片來源|影片來源|來源影片)\s*[:：].*$", "", answer).rstrip()
         line_reply(token, answer)
