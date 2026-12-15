@@ -275,28 +275,29 @@ async function lineView(){
   const s=await api("/api/line/status");
   if(view!==VIEW)return;
   app.innerHTML=`<div class="box" style="max-width:560px;margin:20px auto"><h2>LINE 課程提問</h2>
-  ${!s.configured?'<p>LINE Bot 尚未設定，請聯絡系統維護者。</p>':s.linked?`<p class="ok">LINE 帳號已綁定</p><p>在 LINE 對話輸入「切換課程」選課，之後可直接詢問課程內容。</p><button class="ghost" id="ub">解除綁定</button>`:`<p>按下按鈕產生 10 分鐘有效的一次性綁定碼。手機會開啟 LINE 並將代碼帶入輸入框；按「傳送」即可綁定，不必先傳其他訊息。</p><p>${s.basic_id?`LINE 官方帳號：<a href="https://line.me/R/ti/p/${encodeURIComponent(s.basic_id)}" target="_blank" rel="noopener">開啟 LINE 官方帳號</a>`:"尚未設定官方帳號連結，可在 LINE 中搜尋 Bot 加入好友"}</p><button id="gc" class="desktop-line-action">產生綁定碼</button><button id="gm" class="mobile-line-action">複製並開啟 LINE</button><p id="lc" class="msg" aria-live="polite"></p>`}
+  ${!s.configured?'<p>LINE Bot 尚未設定，請聯絡系統維護者。</p>':s.linked?`<p class="ok">LINE 帳號已綁定</p><p>在 LINE 對話輸入「切換課程」選課，之後可直接詢問課程內容。</p><button class="ghost" id="ub">解除綁定</button>`:`<p>按下按鈕產生 10 分鐘有效的一次性綁定碼。手機會顯示並複製代碼；切換到 LINE 貼上並傳送即可綁定，不必先傳其他訊息。</p><p>${s.basic_id?`LINE 官方帳號：<a href="https://line.me/R/ti/p/${encodeURIComponent(s.basic_id)}" target="_blank" rel="noopener">開啟 LINE 官方帳號</a>`:"尚未設定官方帳號連結，可在 LINE 中搜尋 Bot 加入好友"}</p><button id="gc" class="desktop-line-action">產生綁定碼</button><button id="gm" class="mobile-line-action">顯示並複製驗證碼</button><div id="lc" class="msg" aria-live="polite"></div>`}
   <p class="mute">LINE 提問會共用網站的每日與每月提問額度。</p></div>`;
   if($("#gc"))$("#gc").onclick=()=>createLineBindingCode(false);
   if($("#gm"))$("#gm").onclick=()=>createLineBindingCode(true);
   if($("#ub"))$("#ub").onclick=async()=>{await api("/api/line/bind",{method:"DELETE"});lineView()};
 }
-async function createLineBindingCode(openLine){
-  const popup=openLine?window.open("about:blank","_blank"):null,button=$(openLine?"#gm":"#gc"),status=$("#lc");
+async function createLineBindingCode(copyCode){
+  const button=$(copyCode?"#gm":"#gc"),status=$("#lc");
   button.disabled=true;status.className="msg";status.textContent="正在產生一次性綁定碼…";
   try{
     const d=await api("/api/line/code",{method:"POST"});let copied=false;
-    if(openLine){
+    if(copyCode){
       try{await navigator.clipboard.writeText(d.code);copied=true}catch{}
       if(!copied){
         const field=document.createElement("textarea");field.value=d.code;field.setAttribute("readonly","");field.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(field);field.select();
         try{copied=document.execCommand("copy")}catch{}field.remove();
       }
     }
-    status.className="msg ok";status.textContent=openLine?(copied?`綁定碼 ${d.code} 已複製。LINE 輸入框也會帶入代碼，按「傳送」即可完成綁定。`:`綁定碼：${d.code}（10 分鐘有效）。LINE 會帶入代碼，請按「傳送」完成綁定。`):`綁定碼：${d.code}（10 分鐘有效）`;
-    const lineUrl=d.basic_id?`https://line.me/R/oaMessage/${encodeURIComponent(d.basic_id)}/?${encodeURIComponent(d.code)}`:"";
-    if(openLine&&lineUrl){if(popup)popup.location.href=lineUrl;else{const link=document.createElement("a");link.href=lineUrl;link.target="_blank";link.rel="noopener";link.textContent="開啟 LINE 官方帳號";link.className="ghost";link.style.cssText="display:inline-block;margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px";status.append(document.createElement("br"),link)}}else if(popup)popup.close();
-  }catch(x){if(popup)popup.close();status.className="msg";status.textContent=x.message}
+    status.className="msg ok";status.replaceChildren();
+    const message=document.createElement("span");message.textContent=copyCode?(copied?"驗證碼已複製到剪貼簿（10 分鐘有效）。請切換到 LINE 貼上並傳送。":"驗證碼（10 分鐘有效）。複製若未成功，請使用下方複製按鈕。"):"綁定碼（10 分鐘有效）";status.append(message);
+    const field=document.createElement("input");field.value=d.code;field.readOnly=true;field.setAttribute("aria-label","LINE 驗證碼");field.style.cssText="display:block;width:100%;margin-top:8px;text-align:center;font-size:1.2em;letter-spacing:.12em";status.append(field);
+    if(copyCode){const retry=document.createElement("button");retry.type="button";retry.className="ghost";retry.textContent="複製驗證碼";retry.style.marginTop="8px";retry.onclick=async()=>{try{await navigator.clipboard.writeText(d.code);message.textContent="驗證碼已複製到剪貼簿（10 分鐘有效）。請切換到 LINE 貼上並傳送。"}catch{field.focus();field.select();message.textContent="無法自動複製，驗證碼已選取；請長按或複製後貼到 LINE。"}};status.append(retry)}
+  }catch(x){status.className="msg";status.textContent=x.message}
   finally{button.disabled=false}
 }
 function profileView(){
