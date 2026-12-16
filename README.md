@@ -78,9 +78,9 @@ cp .env.example .env      # 複製後編輯；啟動時會讀取 .env，作業�
 python seed.py            # 建立示範帳號與六門示範課程
 uvicorn main:app --reload
 ```
-開啟 http://localhost:8000，登入頁可直接點「學生／老師」一鍵登入；也可用帳號 `student` 或 `teacher` 登入，密碼由環境變數設定。本機示範預設密碼為 `demo1234`。教師登入後可使用管理後台。上線時請在部署平台設定示範帳號密碼，並用 `REGISTRATION_ENABLED=0` 關閉自行註冊；密碼不要提交到 GitHub。
+開啟 http://localhost:8000，登入頁可直接點「學生／老師」一鍵登入；也可手動輸入帳號 `student` 或 `teacher`，兩者的示範密碼都是 `demo1234`。系統沒有管理員帳號；教師登入後可使用管理後台。線上 Demo 的學生與教師登入資料也使用這兩組帳號，並在 Railway 設定相同密碼；正式部署請用 `REGISTRATION_ENABLED=0` 關閉自行註冊。
 
-若要將既有本機示範資料重設成六門課、清除問答歷史與進度，並還原三個示範帳號，先備份資料庫後執行：
+若要將既有本機示範資料重設成六門課、清除問答歷史與進度，並還原學生與教師兩個示範帳號，先備份資料庫後執行：
 ```bash
 python ops/reset_demo_data.py          # 預覽
 python ops/reset_demo_data.py --apply # 執行重設
